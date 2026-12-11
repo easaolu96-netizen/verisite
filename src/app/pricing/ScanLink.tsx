@@ -10,7 +10,8 @@ import { useLoggedIn } from "@/lib/use-logged-in";
  */
 export function ScanLink({ label }: { label: string }) {
   const loggedIn = useLoggedIn();
-  const signUp = loggedIn === false;
+  // Until the server answers, assume no account: scanning needs one.
+  const signUp = !loggedIn;
   return (
     <Link
       href={signUp ? "/signup?next=/" : "/#scan"}

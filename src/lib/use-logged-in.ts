@@ -1,20 +1,38 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 
 /**
- * Whether this browser has a Supabase login cookie, so buttons can say "Sign up to scan" to
- * visitors without making the page itself depend on who is looking (it stays fast and cached).
- * Only for the wording: the server checks the real session on every scan.
- * Supabase names its cookie sb-<project>-auth-token (split into .0, .1 when large).
+ * Whether the visitor has a working Verisite login, asked of the server (/api/me) rather than
+ * guessed from a cookie, which can be stale. Pages stay the same for everyone (fast, cached) and
+ * only the buttons change once the answer arrives. The server checks the session again on every
+ * scan regardless, so this only decides what the buttons say.
  */
-function hasLoginCookie(): boolean {
-  return /(?:^|;\s*)sb-[^=]+-auth-token(?:\.\d+)?=/.test(document.cookie);
+let inFlight: Promise<boolean> | null = null;
+
+/** Asks the server now. Calls made at the same moment share one request. */
+export function checkLoggedIn(): Promise<boolean> {
+  inFlight ??= fetch("/api/me", { cache: "no-store", credentials: "same-origin" })
+    .then((r) => (r.ok ? r.json() : { loggedIn: false }))
+    .then((d: { loggedIn?: unknown }) => d.loggedIn === true)
+    .catch(() => false)
+    .finally(() => {
+      inFlight = null;
+    });
+  return inFlight;
 }
 
-const noop = () => () => {};
-
-/** null until the page has loaded in the browser (the server can't see cookies here). */
+/** null while asking; then true or false. Asks again on every page change (logging in or out moves pages). */
 export function useLoggedIn(): boolean | null {
-  return useSyncExternalStore(noop, hasLoginCookie, () => null);
+  const pathname = usePathname();
+  const [loggedIn, setLoggedIn] = useState<boolean | null>(null);
+  useEffect(() => {
+    let live = true;
+    checkLoggedIn().then((v) => live && setLoggedIn(v));
+    return () => {
+      live = false;
+    };
+  }, [pathname]);
+  return loggedIn;
 }

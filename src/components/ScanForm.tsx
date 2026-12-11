@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { UrlInput, type UrlInputError } from "@/components/ui/UrlInput";
 import { ProgressStep } from "@/components/ui/ProgressStep";
 import { Turnstile, TURNSTILE_ON } from "@/components/Turnstile";
-import { useLoggedIn } from "@/lib/use-logged-in";
+import { checkLoggedIn, useLoggedIn } from "@/lib/use-logged-in";
 
 // Shown as a checklist while the scan runs. They match what the server does, in order,
 // so a slow scan reads as progress instead of a frozen button.
@@ -89,7 +89,8 @@ export function ScanForm() {
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (loading || checking) return;
-    if (loggedIn === false) {
+    // An account comes first. If the answer hasn't arrived yet, ask now rather than guess.
+    if (!(loggedIn ?? (await checkLoggedIn()))) {
       goSignUp(router, url.trim());
       return;
     }
@@ -152,7 +153,7 @@ export function ScanForm() {
         hideLabel
         error={error}
         loading={loading || checking}
-        buttonLabel={loggedIn === false ? "Sign up to scan" : "Scan free"}
+        buttonLabel={loggedIn ? "Scan free" : "Sign up to scan"}
         loadingLabel={checking ? "Checking..." : "Scanning..."}
         inputProps={{
           ref: inputRef,
@@ -169,7 +170,7 @@ export function ScanForm() {
         }}
       />
 
-      {loggedIn !== false && <Turnstile onToken={onToken} resetKey={resetKey} />}
+      {loggedIn && <Turnstile onToken={onToken} resetKey={resetKey} />}
 
       {/* Figma "Scanning" screen, shown in place under the form while /api/scan runs. */}
       {loading && (
