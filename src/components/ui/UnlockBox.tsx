@@ -8,11 +8,14 @@ import { Icon } from "./Icon";
 export function UnlockBox({
   lockedCount,
   price,
+  fee,
   builder,
   checkout,
 }: {
   lockedCount: number;
   price: string;
+  /** Paystack's fee, shown under the price because the buyer pays it. */
+  fee?: string;
   /** "Lovable" etc., so the first line matches their platform. */
   builder: string | null;
   checkout?: React.ReactNode;
@@ -29,7 +32,10 @@ export function UnlockBox({
             Every fix{builder ? ` for ${builder}` : ""}, AI prompts and PDF.
           </p>
         </div>
-        <p className="text-display font-semibold tabular-nums text-text-primary">{price}</p>
+        <div className="text-right">
+          <p className="text-display font-semibold tabular-nums text-text-primary">{price}</p>
+          {fee && <p className="text-small text-text-secondary">+ {fee} Paystack fee</p>}
+        </div>
       </div>
       {checkout ?? (
         <Button size="lg" disabled className="w-full">

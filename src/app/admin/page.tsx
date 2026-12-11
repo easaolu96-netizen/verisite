@@ -7,7 +7,7 @@ import { isAdmin } from "@/lib/admin";
 import { STATS_DAYS, loadAdminStats } from "@/lib/admin-stats";
 import { loadAdminUsers } from "@/lib/admin-users-load";
 import { countByFilter, filterUsers, type AdminUser, type UserFilter } from "@/lib/admin-users";
-import { formatNaira, formatUsd } from "@/lib/plans";
+import { formatNaira } from "@/lib/plans";
 import { ErrorMessage } from "@/components/ui/ErrorMessage";
 import { UserRow } from "./UserRow";
 
@@ -64,7 +64,7 @@ async function Admin({ searchParams }: { searchParams: PageProps<"/admin">["sear
     ["Accounts", String(counts.all)],
     ["Pro accounts", String(totals.paidAccounts)],
     [`Scans, last ${STATS_DAYS} days`, String(totals.scans)],
-    ["Pro payments", formatUsd(totals.proRevenueCents / 100)],
+    ["Pro payments", formatNaira(totals.proRevenueKobo / 100)],
     ["Reports unlocked", `${totals.unlocks} (${formatNaira(totals.unlockRevenueKobo / 100)})`],
     ["WhatsApp clicks", String(totals.clicks)],
     ["Watched sites", String(totals.monitors)],

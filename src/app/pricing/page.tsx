@@ -1,22 +1,19 @@
 import type { Metadata } from "next";
-import { PLANS, formatPrice } from "@/lib/plans";
+import { PLANS, formatNaira } from "@/lib/plans";
 import { pageMeta } from "@/lib/page-meta";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { PricingCard } from "@/components/ui/PricingCard";
 import { paystackConfigured } from "@/lib/paystack/client";
-import { proPlanCode } from "@/lib/paystack/plans";
-import { SubscribeButton } from "./SubscribeButton";
+import { BuyProButton } from "./BuyProButton";
 
 export const metadata: Metadata = pageMeta({
   title: "Pricing",
-  description: "Scanning is free. Pay once to see every problem in one report, or monthly to have your site rescanned every week.",
+  description: "Scanning is free. Pay once to see every problem in one report, or once for 30 days of Pro with weekly rescans.",
   path: "/pricing",
 });
 
 export default function PricingPage() {
   const payments = paystackConfigured();
-  // Pro is only for sale once its Paystack plan code is set.
-  const proOnSale = payments && Boolean(proPlanCode());
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-10 px-4 pb-20 pt-10 lg:pt-16">
@@ -30,7 +27,7 @@ export default function PricingPage() {
           <PricingCard
             key={plan.id}
             name={plan.name}
-            price={formatPrice(plan)}
+            price={formatNaira(plan.price)}
             period={plan.period}
             features={plan.features}
             highlight={plan.highlight}
@@ -44,8 +41,8 @@ export default function PricingPage() {
                 <ButtonLink href="/#scan" variant="secondary" size="lg">
                   Scan, then unlock
                 </ButtonLink>
-              ) : plan.id === "pro" && proOnSale ? (
-                <SubscribeButton label="Go Pro" primary />
+              ) : plan.id === "pro" && payments ? (
+                <BuyProButton label="Go Pro" primary />
               ) : (
                 // Not for sale yet: say so on the button itself instead of a separate notice.
                 <Button size="lg" variant={plan.highlight ? "primary" : "secondary"} disabled>
@@ -57,7 +54,9 @@ export default function PricingPage() {
         ))}
       </div>
 
-      <p className="text-small text-text-muted">Pro is billed in US dollars by card through Paystack.</p>
+      <p className="text-small text-text-muted">
+        Paystack&apos;s fee is added at checkout. Pay by card, bank transfer or USSD. Pro doesn&apos;t renew by itself: pay again to add 30 days.
+      </p>
     </div>
   );
 }

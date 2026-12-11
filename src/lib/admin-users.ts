@@ -1,3 +1,4 @@
+import { activePlan } from "./pro";
 import { isAdmin } from "./admin";
 
 /** One row of the owner's users table. */
@@ -31,6 +32,7 @@ export interface ProfileRow {
   id: string;
   email: string;
   plan: string;
+  pro_until: string | null;
   disabled: boolean | null;
   last_login_at: string | null;
   last_seen_at: string | null;
@@ -59,7 +61,7 @@ export function mergeAdminUsers(authUsers: AuthUserRow[], profiles: ProfileRow[]
       return {
         id: u.id,
         email,
-        plan: p?.plan === "pro" ? ("pro" as const) : ("free" as const),
+        plan: activePlan(p?.plan, p?.pro_until),
         disabled: Boolean(p?.disabled),
         admin: isAdmin(email),
         createdAt: u.created_at,

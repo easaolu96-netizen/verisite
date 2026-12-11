@@ -68,6 +68,7 @@ describe("admin users table", () => {
     id,
     email: `${id}@example.com`,
     plan: "free",
+    pro_until: null,
     disabled: false,
     last_login_at: null,
     last_seen_at: null,
@@ -84,7 +85,7 @@ describe("admin users table", () => {
       { id: "o", email: OWNER, created_at: "2026-11-01T00:00:00Z", last_sign_in_at: "2026-12-10T00:00:00Z" },
     ],
     [
-      profile("a", { plan: "pro", last_ip: "102.89.1.2", paystack_subscription_code: "SUB_1" }),
+      profile("a", { plan: "pro", pro_until: "2999-01-01T00:00:00Z", last_ip: "102.89.1.2", paystack_subscription_code: "SUB_1" }),
       profile("b", { disabled: true }),
       profile("c", { last_login_at: "2026-12-08T00:00:00Z" }),
     ],

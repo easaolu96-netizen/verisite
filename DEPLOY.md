@@ -44,7 +44,6 @@ Set these in Netlify (Site configuration > Environment variables). **Secret** me
 | `NEXT_PUBLIC_WHATSAPP_NUMBER` | `2348139688707` | no |
 | `PAYSTACK_SECRET_KEY` | Paystack > Settings > API Keys. `sk_test_...` first, `sk_live_...` when you go live | **yes** |
 | `REPORT_PRICE_KOBO` | `500000` (5,000 naira) | no |
-| `PAYSTACK_PLAN_PRO` | Code of a monthly Paystack plan for **15 USD** (Products > Plans). Needs USD enabled on your Paystack business first. Leave empty until Pro is ready to sell | no |
 | `RESEND_API_KEY` | Resend > API Keys | **yes** |
 | `ALERT_FROM_EMAIL` | `Verisite <alerts@kashdigit.com>` (domain verified in Resend) | no |
 | `CRON_SECRET` | A random string, 16+ characters | **yes** |
@@ -67,7 +66,7 @@ Anything starting with `NEXT_PUBLIC_` is copied into the site at build time. Aft
 
 ## 5. Supabase production checklist
 
-1. **Migrations.** In SQL Editor, run in order: `0001` to `0008` from `supabase/migrations`. (`0005` gives the API roles access to the tables; newer Supabase projects don't do this on their own.)
+1. **Migrations.** In SQL Editor, run in order: `0001` to `0009` from `supabase/migrations`. (`0005` gives the API roles access to the tables; newer Supabase projects don't do this on their own.)
 2. **RLS is on everywhere.** Run this; every row must say `true`:
    ```sql
    select tablename, rowsecurity from pg_tables where schemaname = 'public' order by tablename;
@@ -86,7 +85,7 @@ Anything starting with `NEXT_PUBLIC_` is copied into the site at build time. Aft
 
 1. Settings > API Keys & Webhooks > Webhook URL: `https://verisite.kashdigit.com/api/paystack/webhook`
 2. Test mode first: unlock a report with Paystack's test card. The report should unlock within seconds of paying. If it doesn't, check Netlify > Logs > Functions for `[paystack]` lines.
-3. To sell Pro, enable USD on your Paystack business, then create one monthly plan (Products > Plans) for 15 USD. Set its code as `PAYSTACK_PLAN_PRO`, redeploy. Only do this once the weekly rescans have run on your own site.
+3. Prices: a report is ₦5,000 (`REPORT_PRICE_KOBO`) and Pro is ₦15,000 for 30 days, one payment, no auto-renew (`PRO_PRICE_KOBO` in `src/lib/plans.ts`). Paystack's fee is added on top at checkout (`src/lib/paystack/fees.ts`), so you receive the full price. No Paystack plan is needed.
 4. Going live: swap `PAYSTACK_SECRET_KEY` to `sk_live_...` and set the webhook URL in **live** mode too (test and live have separate settings).
 
 ## 7. Resend

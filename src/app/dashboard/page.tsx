@@ -6,7 +6,6 @@ import { getMyBilling, listMyMonitors, listMyScans } from "@/lib/dashboard";
 import { getPaymentStatus } from "@/lib/paystack/checkout";
 import { PaymentPending } from "@/components/report/PaymentPending";
 import { PaymentHelpLink } from "@/components/report/PaymentHelpLink";
-import { ErrorMessage } from "@/components/ui/ErrorMessage";
 import { DashboardView } from "./DashboardView";
 import { isAdmin } from "@/lib/admin";
 
@@ -32,17 +31,11 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
   const [scans, billing, monitors, query] = await Promise.all([listMyScans(), getMyBilling(user.id), listMyMonitors(), searchParams]);
 
   let notice: React.ReactNode = null;
-  if (query.billing === "error") {
-    notice = (
-      <ErrorMessage tone="error" heading="Couldn't open Paystack">
-        We couldn&apos;t open your subscription settings. Try again in a minute.
-      </ErrorMessage>
-    );
-  } else if (typeof query.reference === "string" && billing.plan === "free") {
-    // Back from a Paystack subscription checkout. The plan changes only when the webhook confirms it.
+  if (typeof query.reference === "string") {
+    // Back from paying for Pro. The days are added only when Paystack's webhook confirms it.
     const payment = await getPaymentStatus(query.reference).catch(() => null);
-    if (payment?.type === "subscription" && payment.status !== "failed") {
-      notice = <PaymentPending what="Your new plan shows here" contact={<PaymentHelpLink reference={query.reference} />} />;
+    if (payment?.type === "pro" && payment.status === "pending") {
+      notice = <PaymentPending what="Your Pro days show here" contact={<PaymentHelpLink reference={query.reference} />} />;
     }
   }
 

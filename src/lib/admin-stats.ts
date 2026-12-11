@@ -18,7 +18,6 @@ export interface AdminStats {
     unlockRevenueKobo: number;
     /** Pro payments in the period, kept apart by currency (kobo and cents). */
     proRevenueKobo: number;
-    proRevenueCents: number;
     clicks: number;
     paidAccounts: number;
     monitors: number;
@@ -55,9 +54,9 @@ export async function loadAdminStats(now = new Date()): Promise<AdminStats> {
     db.from("usage_daily").select("day, scans").gte("day", since.slice(0, 10)),
     db.from("payments").select("paid_at, amount").eq("type", "report").eq("status", "success").gte("paid_at", since).limit(20000),
     db.from("whatsapp_clicks").select("created_at").gte("created_at", since).limit(20000),
-    db.from("profiles").select("id", { count: "exact", head: true }).eq("plan", "pro"),
+    db.from("profiles").select("id", { count: "exact", head: true }).eq("plan", "pro").gt("pro_until", now.toISOString()),
     db.from("monitors").select("id", { count: "exact", head: true }),
-    db.from("payments").select("amount, currency").eq("type", "subscription").eq("status", "success").gte("paid_at", since).limit(20000),
+    db.from("payments").select("amount, currency").in("type", ["pro", "subscription"]).eq("status", "success").gte("paid_at", since).limit(20000),
   ]);
   for (const r of [scans, unlocks, clicks, pro]) if (r.error) throw new Error(r.error.message);
   const proSum = (currency: string) => (pro.data ?? []).filter((p) => p.currency === currency).reduce((sum, p) => sum + (p.amount ?? 0), 0);
@@ -79,7 +78,6 @@ export async function loadAdminStats(now = new Date()): Promise<AdminStats> {
       unlocks: unlocks.data?.length ?? 0,
       unlockRevenueKobo: (unlocks.data ?? []).reduce((sum, r) => sum + (r.amount ?? 0), 0),
       proRevenueKobo: proSum("NGN"),
-      proRevenueCents: proSum("USD"),
       clicks: clicks.data?.length ?? 0,
       paidAccounts: paid.count ?? 0,
       monitors: monitors.count ?? 0,

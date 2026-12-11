@@ -27,7 +27,6 @@ async function call<T>(path: string, init: { method: "GET" | "POST"; body?: unkn
 
 /**
  * Starts a hosted checkout and returns the Paystack page to send the buyer to.
- * With `plan`, Paystack charges the plan's amount and creates the subscription itself.
  */
 export async function initializeTransaction(input: {
   email: string;
@@ -36,7 +35,6 @@ export async function initializeTransaction(input: {
   reference: string;
   callbackUrl: string;
   metadata: Record<string, string>;
-  plan?: string;
 }): Promise<string> {
   const data = await call<{ authorization_url: string }>("/transaction/initialize", {
     method: "POST",
@@ -47,7 +45,6 @@ export async function initializeTransaction(input: {
       reference: input.reference,
       callback_url: input.callbackUrl,
       metadata: input.metadata,
-      ...(input.plan ? { plan: input.plan } : {}),
     },
   });
   // We redirect the buyer to this URL, so make sure it really is Paystack's checkout.
@@ -59,17 +56,11 @@ export async function initializeTransaction(input: {
 }
 
 /**
- * Stops a subscription so Paystack doesn't charge again. Used before the owner deletes a
- * paying account. Paystack needs the subscription's email token, so look it up first.
+ * Stops a subscription so Paystack doesn't charge again. Pro is now a one-time payment, but
+ * accounts from the old monthly plan may still have one, so this runs before deleting an account. Paystack needs the subscription's email token, so look it up first.
  */
 export async function cancelSubscription(subscriptionCode: string): Promise<void> {
   const sub = await call<{ email_token: string; status: string }>(`/subscription/${encodeURIComponent(subscriptionCode)}`, { method: "GET" });
   if (sub.status === "cancelled" || sub.status === "complete") return;
   await call<unknown>("/subscription/disable", { method: "POST", body: { code: subscriptionCode, token: sub.email_token } });
-}
-
-/** Paystack's own page where a subscriber can update their card or cancel. */
-export async function subscriptionManageLink(subscriptionCode: string): Promise<string> {
-  const data = await call<{ link: string }>(`/subscription/${encodeURIComponent(subscriptionCode)}/manage/link`, { method: "GET" });
-  return data.link;
 }

@@ -2,10 +2,10 @@
 
 import { useActionState } from "react";
 import { Button } from "@/components/ui/Button";
-import { startSubscription, type SubscribeState } from "./actions";
+import { buyPro, type BuyProState } from "./actions";
 
-export function SubscribeButton({ label, primary }: { label: string; primary: boolean }) {
-  const [state, action, pending] = useActionState<SubscribeState>(startSubscription, { error: null });
+export function BuyProButton({ label, primary }: { label: string; primary: boolean }) {
+  const [state, action, pending] = useActionState<BuyProState>(buyPro, { error: null });
   return (
     <form action={action} className="flex flex-col gap-2">
       <Button type="submit" size="lg" variant={primary ? "primary" : "secondary"} loading={pending} className="w-full">

@@ -1,4 +1,5 @@
 import "server-only";
+import { activePlan } from "../pro";
 import { supabaseAdmin } from "../supabase/admin";
 import { isAdmin } from "../admin";
 import { runScan } from "../scanner/run-scan";
@@ -51,8 +52,8 @@ async function rescanOne(m: { id: string; user_id: string; url: string; last_sca
   const db = supabaseAdmin();
 
   // Weekly rescans are a Pro feature (and the owner's). A lapsed or disabled account keeps the monitor but stops scanning.
-  const { data: owner } = await db.from("profiles").select("email, plan, disabled").eq("id", m.user_id).maybeSingle();
-  if (!owner || owner.disabled || (owner.plan !== "pro" && !isAdmin(owner.email))) return "skipped_plan";
+  const { data: owner } = await db.from("profiles").select("email, plan, pro_until, disabled").eq("id", m.user_id).maybeSingle();
+  if (!owner || owner.disabled || (activePlan(owner.plan, owner.pro_until) !== "pro" && !isAdmin(owner.email))) return "skipped_plan";
 
   let scanId: string;
   let report;

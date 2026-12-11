@@ -1,4 +1,5 @@
 import "server-only";
+import { activePlan } from "./pro";
 import { supabaseServer } from "./supabase/server";
 
 export type Plan = "free" | "pro";
@@ -64,28 +65,24 @@ export async function listMyScans(limit = 50): Promise<ScanSummary[]> {
 
 export interface Billing {
   plan: Plan;
-  /** Set while a Paystack subscription is active. */
-  subscriptionCode: string | null;
-  renewsAt: string | null;
+  /** When the current 30 days of Pro end. Only set while Pro is on. */
+  proUntil: string | null;
 }
 
 export async function getMyBilling(userId: string): Promise<Billing> {
   const supabase = await supabaseServer();
   const { data } = await supabase
     .from("profiles")
-    .select("plan, paystack_subscription_code, plan_renews_at")
+    .select("plan, pro_until")
     .eq("id", userId)
     .maybeSingle();
-  return {
-    plan: (data?.plan as Plan | undefined) ?? "free",
-    subscriptionCode: data?.paystack_subscription_code ?? null,
-    renewsAt: data?.plan_renews_at ?? null,
-  };
+  const plan = activePlan(data?.plan, data?.pro_until);
+  return { plan, proUntil: plan === "pro" ? (data?.pro_until ?? null) : null };
 }
 
 export async function getMyPlan(userId: string): Promise<Plan> {
   const supabase = await supabaseServer();
-  const { data } = await supabase.from("profiles").select("plan").eq("id", userId).maybeSingle();
-  // No row yet (migration 0002 not run, or the trigger hasn't fired) means the default plan.
-  return (data?.plan as Plan | undefined) ?? "free";
+  const { data } = await supabase.from("profiles").select("plan, pro_until").eq("id", userId).maybeSingle();
+  // No row yet (the trigger hasn't fired) means the default plan.
+  return activePlan(data?.plan, data?.pro_until);
 }

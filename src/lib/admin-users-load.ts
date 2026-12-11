@@ -11,7 +11,7 @@ export async function loadAdminUsers(): Promise<AdminUser[]> {
     db.auth.admin.listUsers({ page: 1, perPage: MAX_USERS }),
     db
       .from("profiles")
-      .select("id, email, plan, disabled, last_login_at, last_seen_at, last_ip, paystack_subscription_code")
+      .select("id, email, plan, pro_until, disabled, last_login_at, last_seen_at, last_ip, paystack_subscription_code")
       .limit(MAX_USERS),
     db.rpc("admin_user_scan_counts"),
   ]);

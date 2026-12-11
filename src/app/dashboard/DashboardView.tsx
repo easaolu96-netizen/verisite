@@ -3,7 +3,6 @@ import { ADMIN_MONITOR_LIMIT, MONITOR_LIMITS } from "@/lib/plans";
 import { stopWatching } from "./actions";
 import { WatchButton } from "./WatchButton";
 import Link from "next/link";
-import { openSubscriptionManager } from "../pricing/actions";
 import { ButtonLink, Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ScanHistoryRow } from "@/components/ui/ScanHistoryRow";
@@ -55,18 +54,16 @@ export function DashboardView({
           <div className="mt-2 flex flex-wrap items-center gap-2 text-small text-text-secondary">
             <span className="break-all">{email}</span>
             <Tag type="info">{admin ? "Owner" : PLAN_LABEL[plan]}</Tag>
-            {billing.renewsAt && <span>Renews {DATE.format(new Date(billing.renewsAt))}</span>}
+            {!admin && billing.proUntil && <span>Until {DATE.format(new Date(billing.proUntil))}</span>}
           </div>
         </div>
         <div className="flex shrink-0 flex-wrap gap-2">
           {admin && <ButtonLink href="/admin" variant="secondary">Admin</ButtonLink>}
-          {billing.subscriptionCode && (
-            // Paystack's own page handles card changes and cancelling, so we never touch card details.
-            <form action={openSubscriptionManager}>
-              <Button type="submit" variant="secondary">
-                Manage subscription
-              </Button>
-            </form>
+          {!admin && (
+            // Pro doesn't renew by itself. Paying again adds 30 days to whatever is left.
+            <ButtonLink href="/pricing" variant="secondary">
+              {plan === "pro" ? "Add 30 days" : "Go Pro"}
+            </ButtonLink>
           )}
           <form action={logOut}>
             <Button type="submit" variant="ghost">

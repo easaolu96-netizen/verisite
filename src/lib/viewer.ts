@@ -1,4 +1,5 @@
 import "server-only";
+import { activePlan } from "./pro";
 import { getCurrentUser, type SessionUser } from "./auth";
 import { supabaseServer } from "./supabase/server";
 import { supabaseAdmin } from "./supabase/admin";
@@ -26,10 +27,10 @@ export async function getViewer(): Promise<Viewer> {
   try {
     const supabase = await supabaseServer();
     // RLS returns only the user's own row.
-    const { data } = await supabase.from("profiles").select("plan, disabled").eq("id", user.id).maybeSingle();
+    const { data } = await supabase.from("profiles").select("plan, pro_until, disabled").eq("id", user.id).maybeSingle();
     if (data?.disabled) return { ...ANON, disabled: true };
     const admin = isAdmin(user.email);
-    const plan = data?.plan === "pro" ? "pro" : "free";
+    const plan = activePlan(data?.plan, data?.pro_until);
     return { user, plan, admin, disabled: false, access: admin ? "admin" : plan };
   } catch (err) {
     console.error("[viewer] profile read failed", err);

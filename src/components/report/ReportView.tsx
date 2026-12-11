@@ -15,7 +15,8 @@ import { UnlockBox } from "@/components/ui/UnlockBox";
 import type { ReportAccess } from "@/lib/report-access";
 import { whatsappFixUrl } from "@/lib/whatsapp";
 import { buildFixPrompt } from "@/lib/fix-prompt";
-import { PLANS, formatNaira } from "@/lib/plans";
+import { REPORT_PRICE_KOBO, formatNaira } from "@/lib/plans";
+import { withPaystackFee } from "@/lib/paystack/fees";
 import { earnsBadge } from "@/lib/badge";
 import { SITE_URL } from "@/lib/site";
 import { BadgeEmbed } from "./BadgeEmbed";
@@ -74,7 +75,8 @@ export function ReportView({
 }) {
   const { unlocked, lockedIds } = access;
   const fixHref = (checkTitle?: string) => whatsappFixUrl({ siteUrl: report.finalUrl, reportUrl, checkTitle });
-  const reportPrice = formatNaira(PLANS.find((p) => p.id === "report")?.price ?? 0);
+  const reportPrice = formatNaira(REPORT_PRICE_KOBO / 100);
+  const reportFee = formatNaira((withPaystackFee(REPORT_PRICE_KOBO, "NGN") - REPORT_PRICE_KOBO) / 100);
   const hostname = new URL(report.finalUrl).hostname;
   // Only name the platform when we actually recognised it.
   const platformName = report.platform.builder ?? (report.platform.label !== "Unknown" ? report.platform.label : null);
@@ -190,7 +192,7 @@ export function ReportView({
       )}
 
       {!unlocked && lockedIds.size > 0 && (
-        <UnlockBox lockedCount={lockedIds.size} price={reportPrice} builder={report.platform.builder} checkout={checkout} />
+        <UnlockBox lockedCount={lockedIds.size} price={reportPrice} fee={reportFee} builder={report.platform.builder} checkout={checkout} />
       )}
 
       {/* Jump links: long reports are hard to move around on a phone */}

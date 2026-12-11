@@ -38,7 +38,7 @@ export async function startReportCheckout(scanId: string, _prev: UnlockState, fo
     checkoutUrl = await createCheckout({
       type: "report",
       email,
-      amountKobo: REPORT_PRICE_KOBO,
+      priceKobo: REPORT_PRICE_KOBO,
       // Paystack adds ?reference=... when it sends the buyer back; the page shows "confirming" until the webhook lands.
       callbackUrl: `${SITE_URL}/report/${scan.id}`,
       userId: user?.id ?? null,
