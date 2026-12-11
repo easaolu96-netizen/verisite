@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { UrlInput, type UrlInputError } from "@/components/ui/UrlInput";
 import { ProgressStep } from "@/components/ui/ProgressStep";
 import { Turnstile, TURNSTILE_ON } from "@/components/Turnstile";
-import { checkLoggedIn, useLoggedIn } from "@/lib/use-logged-in";
+import { checkLoggedIn, useAccount } from "@/lib/use-logged-in";
+import { logOut } from "@/app/login/actions";
 
 // Shown as a checklist while the scan runs. They match what the server does, in order,
 // so a slow scan reads as progress instead of a frozen button.
@@ -22,11 +23,18 @@ const STEPS = [
  * The API's message says what went wrong; the status says whose problem it is, which
  * decides the heading, the colour and whether the field itself is marked wrong.
  */
-function scanError(status: number, message: string, code?: string): UrlInputError {
-  if (code === "turnstile") return { heading: "Quick check failed", message, tone: "warning" };
-  if (status === 400) return { heading: "We can't scan that link", message, fieldInvalid: true };
+function scanError(
+  status: number,
+  message: string,
+  code?: string,
+): UrlInputError {
+  if (code === "turnstile")
+    return { heading: "Quick check failed", message, tone: "warning" };
+  if (status === 400)
+    return { heading: "We can't scan that link", message, fieldInvalid: true };
   if (status === 422) return { heading: "We couldn't load that site", message };
-  if (status === 429) return { heading: "Scan limit reached", message, tone: "warning" };
+  if (status === 429)
+    return { heading: "Scan limit reached", message, tone: "warning" };
   if (status === 403) return { heading: "Account disabled", message };
   return { heading: "Something went wrong on our side", message };
 }
@@ -46,7 +54,8 @@ function goSignUp(router: ReturnType<typeof useRouter>, url: string) {
 export function ScanForm() {
   const router = useRouter();
   // Scanning needs an account. Logged-out visitors get a sign-up button instead of a scan that would fail.
-  const loggedIn = useLoggedIn();
+  const account = useAccount();
+  const loggedIn = account === null ? null : account !== false;
   const inputRef = useRef<HTMLInputElement>(null);
   const [url, setUrl] = useState("");
   const [loading, setLoading] = useState(false);
@@ -66,7 +75,8 @@ export function ScanForm() {
   /** The check runs by itself and takes a few seconds. Wait for it rather than send no token. */
   async function waitForToken(ms: number): Promise<string> {
     const end = Date.now() + ms;
-    while (!tokenRef.current && Date.now() < end) await new Promise((r) => setTimeout(r, 200));
+    while (!tokenRef.current && Date.now() < end)
+      await new Promise((r) => setTimeout(r, 200));
     return tokenRef.current;
   }
 
@@ -82,7 +92,10 @@ export function ScanForm() {
 
   useEffect(() => {
     if (!loading) return;
-    const timer = setInterval(() => setStep((s) => Math.min(s + 1, STEPS.length - 1)), 2200);
+    const timer = setInterval(
+      () => setStep((s) => Math.min(s + 1, STEPS.length - 1)),
+      2200,
+    );
     return () => clearInterval(timer);
   }, [loading]);
 
@@ -95,7 +108,10 @@ export function ScanForm() {
       return;
     }
     if (!url.trim()) {
-      setError({ message: "Paste your app's link first, for example myapp.lovable.app", fieldInvalid: true });
+      setError({
+        message: "Paste your app's link first, for example myapp.lovable.app",
+        fieldInvalid: true,
+      });
       inputRef.current?.focus();
       return;
     }
@@ -108,7 +124,8 @@ export function ScanForm() {
       if (!turnstileToken) {
         setError({
           heading: "Quick check not finished",
-          message: "Cloudflare is still checking you're human. If a box appears under the link, tick it, then scan again.",
+          message:
+            "Cloudflare is still checking you're human. If a box appears under the link, tick it, then scan again.",
           tone: "warning",
         });
         return;
@@ -131,7 +148,13 @@ export function ScanForm() {
         return;
       }
       if (!res.ok || !data.id) {
-        setError(scanError(res.status, data.error || "The scan failed. Try again.", data.code));
+        setError(
+          scanError(
+            res.status,
+            data.error || "The scan failed. Try again.",
+            data.code,
+          ),
+        );
         setLoading(false);
         setResetKey((k) => k + 1);
         return;
@@ -139,55 +162,95 @@ export function ScanForm() {
       setStep(STEPS.length - 1);
       router.push(`/report/${data.id}`);
     } catch {
-      setError({ heading: "No connection", message: "Couldn't reach Verisite. Check your internet connection and try again." });
+      setError({
+        heading: "No connection",
+        message:
+          "Couldn't reach Verisite. Check your internet connection and try again.",
+      });
       setLoading(false);
       setResetKey((k) => k + 1);
     }
   }
 
   return (
-    <form onSubmit={onSubmit} className="w-full" noValidate>
-      <UrlInput
-        id="scan-url"
-        label="Your app's link"
-        hideLabel
-        error={error}
-        loading={loading || checking}
-        buttonLabel={loggedIn ? "Scan free" : "Sign up to scan"}
-        loadingLabel={checking ? "Checking..." : "Scanning..."}
-        inputProps={{
-          ref: inputRef,
-          inputMode: "url",
-          autoComplete: "url",
-          autoCapitalize: "none",
-          spellCheck: false,
-          placeholder: "myapp.lovable.app",
-          value: url,
-          onChange: (e) => {
-            setUrl(e.target.value);
-            if (error) setError(null);
-          },
-        }}
-      />
+    <div className="w-full">
+      <form onSubmit={onSubmit} className="w-full" noValidate>
+        <UrlInput
+          id="scan-url"
+          label="Your app's link"
+          hideLabel
+          error={error}
+          loading={loading || checking}
+          buttonLabel={loggedIn ? "Scan free" : "Sign up to scan"}
+          loadingLabel={checking ? "Checking..." : "Scanning..."}
+          inputProps={{
+            ref: inputRef,
+            inputMode: "url",
+            autoComplete: "url",
+            autoCapitalize: "none",
+            spellCheck: false,
+            placeholder: "myapp.lovable.app",
+            value: url,
+            onChange: (e) => {
+              setUrl(e.target.value);
+              if (error) setError(null);
+            },
+          }}
+        />
 
-      {loggedIn && <Turnstile onToken={onToken} resetKey={resetKey} />}
+        {loggedIn && <Turnstile onToken={onToken} resetKey={resetKey} />}
 
-      {/* Figma "Scanning" screen, shown in place under the form while /api/scan runs. */}
-      {loading && (
-        <section className="mt-4 flex flex-col gap-4" aria-label="Scan progress">
-          <p className="text-small text-text-secondary">
-            Scanning <span className="break-all font-semibold text-text-primary">{url.trim()}</span>. Keep this tab open.
-          </p>
-          <ol className="rounded-md border border-border-default bg-bg-subtle px-4 py-2" aria-live="polite">
-            {STEPS.map((label, i) => (
-              <ProgressStep key={label} state={i < step ? "done" : i === step ? "active" : "pending"}>
-                {label}
-              </ProgressStep>
-            ))}
-          </ol>
-
-        </section>
+        {/* Figma "Scanning" screen, shown in place under the form while /api/scan runs. */}
+        {loading && (
+          <section
+            className="mt-4 flex flex-col gap-4"
+            aria-label="Scan progress"
+          >
+            <p className="text-small text-text-secondary">
+              Scanning{" "}
+              <span className="break-all font-semibold text-text-primary">
+                {url.trim()}
+              </span>
+              . Keep this tab open.
+            </p>
+            <ol
+              className="rounded-md border border-border-default bg-bg-subtle px-4 py-2"
+              aria-live="polite"
+            >
+              {STEPS.map((label, i) => (
+                <ProgressStep
+                  key={label}
+                  state={i < step ? "done" : i === step ? "active" : "pending"}
+                >
+                  {label}
+                </ProgressStep>
+              ))}
+            </ol>
+          </section>
+        )}
+      </form>
+      {/* A login stays on until they log out, so say whose scan this is: nobody should think
+          they're scanning without an account when they're really logged in. */}
+      {account && (
+        <form
+          action={logOut}
+          className="mt-2 flex flex-wrap items-center gap-x-2 text-small text-text-secondary"
+        >
+          <span>
+            Scanning as{" "}
+            <span className="break-all font-semibold text-text-primary">
+              {account.email}
+            </span>
+            {account.owner ? " (owner, no limit)" : ""}
+          </span>
+          <button
+            type="submit"
+            className="font-semibold text-accent-default hover:text-accent-hover"
+          >
+            Log out
+          </button>
+        </form>
       )}
-    </form>
+    </div>
   );
 }
