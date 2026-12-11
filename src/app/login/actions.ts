@@ -49,7 +49,13 @@ function authError(err: { status?: number; code?: string; message: string }, ema
   const code = err.code ?? "";
   let error = "Something went wrong. Try again.";
   if (err.status === 429 || code === "over_email_send_rate_limit") error = "Too many attempts. Wait a few minutes and try again.";
-  else if (code === "invalid_credentials") error = "Wrong email or password.";
+  // Accounts made with Google have no password, so a password login fails for them too.
+  else if (code === "invalid_credentials") error = "Wrong email or password. Signed up with Google? Use Continue with Google.";
+  // Supabase couldn't hand the email to its mail server (for example the sender domain isn't verified yet).
+  else if (/sending .*email/i.test(err.message)) {
+    console.error("[auth] email not sent:", err.status, code, err.message);
+    error = "We couldn't send the email right now. Try again later, or use Continue with Google.";
+  }
   else if (code === "email_not_confirmed") error = "Confirm your email first. Check your inbox for the link.";
   else if (code === "user_banned") error = "This account has been disabled.";
   else if (code === "weak_password") error = `Choose a stronger password: at least ${MIN_PASSWORD} characters.`;
