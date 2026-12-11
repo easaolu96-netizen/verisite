@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
 
 /**
  * Whether the visitor has a working Verisite login, asked of the server (/api/me) rather than
@@ -23,16 +22,37 @@ export function checkLoggedIn(): Promise<boolean> {
   return inFlight;
 }
 
-/** null while asking; then true or false. Asks again on every page change (logging in or out moves pages). */
+/** Supabase's login cookies, as a string that changes when someone logs in or out. */
+function loginCookies(): string {
+  return document.cookie
+    .split(/;\s*/)
+    .filter((c) => c.startsWith("sb-"))
+    .sort()
+    .join(";");
+}
+
+/**
+ * null while asking; then true or false. The top bar stays on screen across pages, so this asks
+ * again whenever the login cookies change (logging in or out), checked once a second.
+ */
 export function useLoggedIn(): boolean | null {
-  const pathname = usePathname();
   const [loggedIn, setLoggedIn] = useState<boolean | null>(null);
   useEffect(() => {
     let live = true;
-    checkLoggedIn().then((v) => live && setLoggedIn(v));
+    let seen = loginCookies();
+    const ask = () => checkLoggedIn().then((v) => live && setLoggedIn(v));
+    ask();
+    const timer = setInterval(() => {
+      const now = loginCookies();
+      if (now !== seen) {
+        seen = now;
+        ask();
+      }
+    }, 1000);
     return () => {
       live = false;
+      clearInterval(timer);
     };
-  }, [pathname]);
+  }, []);
   return loggedIn;
 }
