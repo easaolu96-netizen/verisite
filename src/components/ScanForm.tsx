@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { UrlInput, type UrlInputError } from "@/components/ui/UrlInput";
 import { ProgressStep } from "@/components/ui/ProgressStep";
-import { Turnstile } from "@/components/Turnstile";
+import { Turnstile, TURNSTILE_ON } from "@/components/Turnstile";
 import { useLoggedIn } from "@/lib/use-logged-in";
 
 // Shown as a checklist while the scan runs. They match what the server does, in order,
@@ -53,8 +53,22 @@ export function ScanForm() {
   const [step, setStep] = useState(0);
   const [error, setError] = useState<UrlInputError | null>(null);
   // Cloudflare bot-check token. Single use, so the widget is reset after each failed scan.
+  // Kept in a ref too, so a submit that is waiting for the check sees the token the moment it arrives.
   const [token, setToken] = useState("");
+  const tokenRef = useRef("");
   const [resetKey, setResetKey] = useState(0);
+  const [checking, setChecking] = useState(false);
+  const onToken = (t: string) => {
+    tokenRef.current = t;
+    setToken(t);
+  };
+
+  /** The check runs by itself and takes a few seconds. Wait for it rather than send no token. */
+  async function waitForToken(ms: number): Promise<string> {
+    const end = Date.now() + ms;
+    while (!tokenRef.current && Date.now() < end) await new Promise((r) => setTimeout(r, 200));
+    return tokenRef.current;
+  }
 
   useEffect(() => {
     const pending = localStorage.getItem(PENDING_URL);
@@ -74,7 +88,7 @@ export function ScanForm() {
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (loading) return;
+    if (loading || checking) return;
     if (loggedIn === false) {
       goSignUp(router, url.trim());
       return;
@@ -85,14 +99,30 @@ export function ScanForm() {
       return;
     }
     setError(null);
+    let turnstileToken = token;
+    if (TURNSTILE_ON && !turnstileToken) {
+      setChecking(true);
+      turnstileToken = await waitForToken(15_000);
+      setChecking(false);
+      if (!turnstileToken) {
+        setError({
+          heading: "Quick check not finished",
+          message: "Cloudflare is still checking you're human. If a box appears under the link, tick it, then scan again.",
+          tone: "warning",
+        });
+        return;
+      }
+    }
     setStep(0);
     setLoading(true);
     try {
       const res = await fetch("/api/scan", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url, turnstileToken: token }),
+        body: JSON.stringify({ url, turnstileToken }),
       });
+      // A token works once: get a fresh one ready for the next scan.
+      tokenRef.current = "";
       const data = await res.json().catch(() => ({}));
       if (res.status === 401 && data.code === "login") {
         // The login cookie was there but the session had expired.
@@ -121,9 +151,9 @@ export function ScanForm() {
         label="Your app's link"
         hideLabel
         error={error}
-        loading={loading}
+        loading={loading || checking}
         buttonLabel={loggedIn === false ? "Sign up to scan" : "Scan free"}
-        loadingLabel="Scanning..."
+        loadingLabel={checking ? "Checking..." : "Scanning..."}
         inputProps={{
           ref: inputRef,
           inputMode: "url",
@@ -139,7 +169,7 @@ export function ScanForm() {
         }}
       />
 
-      {loggedIn !== false && <Turnstile onToken={setToken} resetKey={resetKey} />}
+      {loggedIn !== false && <Turnstile onToken={onToken} resetKey={resetKey} />}
 
       {/* Figma "Scanning" screen, shown in place under the form while /api/scan runs. */}
       {loading && (

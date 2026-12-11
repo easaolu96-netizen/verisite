@@ -23,7 +23,9 @@ export async function verifyTurnstile(token: unknown, ip?: string): Promise<bool
       body,
       signal: AbortSignal.timeout(5000),
     });
-    const data = (await res.json()) as { success?: boolean };
+    const data = (await res.json()) as { success?: boolean; "error-codes"?: string[]; hostname?: string };
+    // Cloudflare's reason (expired token, wrong secret, wrong hostname...) shows in the server logs.
+    if (data.success !== true) console.warn("[turnstile] rejected", (data["error-codes"] ?? []).join(","), data.hostname ?? "");
     return data.success === true;
   } catch (err) {
     // Fail closed: if Cloudflare can't be reached we can't tell people from bots.

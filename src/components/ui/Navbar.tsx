@@ -1,5 +1,6 @@
 "use client";
 
+import { useLoggedIn } from "@/lib/use-logged-in";
 import { useState } from "react";
 import Link from "next/link";
 import { Logo } from "./Logo";
@@ -12,7 +13,11 @@ export type NavLink = { href: string; label: string };
  * Top bar. Text links are ghost buttons and `action` is the one outlined button on the right
  * (Log in / Dashboard in the design). Below 640 px everything moves into a menu.
  */
-export function Navbar({ links, action }: { links: NavLink[]; action?: NavLink }) {
+export function Navbar({ links: allLinks, action }: { links: NavLink[]; action?: NavLink }) {
+  // The layout is the same for everyone (so pages stay cached); swap "Log in" for the
+  // dashboard in the browser once we can see a login cookie.
+  const loggedIn = useLoggedIn();
+  const links = loggedIn ? allLinks.map((l) => (l.href === "/login" ? { href: "/dashboard", label: "Your scans" } : l)) : allLinks;
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
 

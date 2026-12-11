@@ -1,12 +1,12 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { TextField } from "@/components/ui/TextField";
-import { Turnstile } from "@/components/Turnstile";
+import { Turnstile, TURNSTILE_ON } from "@/components/Turnstile";
 import { MIN_PASSWORD } from "@/lib/password";
 import { logIn, sendPasswordReset, signUp, updatePassword, type AuthState } from "./actions";
 
@@ -32,6 +32,17 @@ export function LoginForm({ mode }: { mode: AuthMode }) {
   // submitted, so asking for a fresh token straight away readies the next attempt.
   const [resetKey, setResetKey] = useState(0);
   const [showPassword, setShowPassword] = useState(false);
+  // Cloudflare's check runs by itself for a few seconds. Until it has passed the button waits,
+  // so nobody gets "couldn't confirm you're human" just for being quick.
+  const [botToken, setBotToken] = useState("");
+  // If Cloudflare never answers (an ad blocker, a bad connection), don't trap them: after 15 s
+  // the button works again and the server says plainly what's wrong if the check is still missing.
+  const [gaveUpWaiting, setGaveUpWaiting] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setGaveUpWaiting(true), 15_000);
+    return () => clearTimeout(t);
+  }, []);
+  const checkReady = !TURNSTILE_ON || mode === "reset" || Boolean(botToken) || gaveUpWaiting;
 
   if (state.status === "sent") {
     return (
@@ -106,9 +117,9 @@ export function LoginForm({ mode }: { mode: AuthMode }) {
           }
         />
       )}
-      {mode !== "reset" && <Turnstile resetKey={resetKey} />}
-      <Button type="submit" size="lg" loading={pending} className="w-full">
-        {pending ? "Please wait..." : BUTTON[mode]}
+      {mode !== "reset" && <Turnstile onToken={setBotToken} resetKey={resetKey} />}
+      <Button type="submit" size="lg" loading={pending} disabled={!checkReady} className="w-full">
+        {pending ? "Please wait..." : checkReady ? BUTTON[mode] : "Checking you're human..."}
       </Button>
     </form>
   );

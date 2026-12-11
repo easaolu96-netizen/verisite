@@ -3,6 +3,8 @@
 import { useEffect, useRef } from "react";
 
 const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+/** False when no site key is set (local testing): forms then don't wait for a token. */
+export const TURNSTILE_ON = Boolean(SITE_KEY);
 const SCRIPT_SRC = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 
 interface TurnstileApi {
