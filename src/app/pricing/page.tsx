@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { PLANS, formatNaira } from "@/lib/plans";
 import { pageMeta } from "@/lib/page-meta";
-import { Button, ButtonLink } from "@/components/ui/Button";
+import { Button } from "@/components/ui/Button";
 import { PricingCard } from "@/components/ui/PricingCard";
 import { paystackConfigured } from "@/lib/paystack/client";
 import { BuyProButton } from "./BuyProButton";
+import { ScanLink } from "./ScanLink";
 
 export const metadata: Metadata = pageMeta({
   title: "Pricing",
@@ -33,14 +34,10 @@ export default function PricingPage() {
             highlight={plan.highlight}
             action={
               plan.id === "free" ? (
-                <ButtonLink href="/#scan" variant="secondary" size="lg">
-                  Scan free
-                </ButtonLink>
+                <ScanLink label="Scan free" />
               ) : plan.id === "report" && payments ? (
                 // A report is unlocked from the report itself, so this starts with a scan.
-                <ButtonLink href="/#scan" variant="secondary" size="lg">
-                  Scan, then unlock
-                </ButtonLink>
+                <ScanLink label="Scan, then unlock" />
               ) : plan.id === "pro" && payments ? (
                 <BuyProButton label="Go Pro" primary />
               ) : (

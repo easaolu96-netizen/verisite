@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { UrlInput, type UrlInputError } from "@/components/ui/UrlInput";
 import { ProgressStep } from "@/components/ui/ProgressStep";
 import { Turnstile } from "@/components/Turnstile";
+import { useLoggedIn } from "@/lib/use-logged-in";
 
 // Shown as a checklist while the scan runs. They match what the server does, in order,
 // so a slow scan reads as progress instead of a frozen button.
@@ -34,8 +35,18 @@ function scanError(status: number, message: string, code?: string): UrlInputErro
 // localStorage, not sessionStorage: the email confirmation link opens in a new tab.
 const PENDING_URL = "verisite:pending-url";
 
+/** Off to sign up, keeping what they typed. The cookie makes the Google and email-link return trip
+ * (/auth/callback) land back here; the server only accepts it if it's on its short allow list. */
+function goSignUp(router: ReturnType<typeof useRouter>, url: string) {
+  if (url) localStorage.setItem(PENDING_URL, url);
+  document.cookie = "verisite_next=/; path=/auth; max-age=3600; samesite=lax";
+  router.push("/signup?next=/");
+}
+
 export function ScanForm() {
   const router = useRouter();
+  // Scanning needs an account. Logged-out visitors get a sign-up button instead of a scan that would fail.
+  const loggedIn = useLoggedIn();
   const inputRef = useRef<HTMLInputElement>(null);
   const [url, setUrl] = useState("");
   const [loading, setLoading] = useState(false);
@@ -64,6 +75,10 @@ export function ScanForm() {
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (loading) return;
+    if (loggedIn === false) {
+      goSignUp(router, url.trim());
+      return;
+    }
     if (!url.trim()) {
       setError({ message: "Paste your app's link first, for example myapp.lovable.app", fieldInvalid: true });
       inputRef.current?.focus();
@@ -80,12 +95,8 @@ export function ScanForm() {
       });
       const data = await res.json().catch(() => ({}));
       if (res.status === 401 && data.code === "login") {
-        // Logged out: sign up first, then come back to this box with the link still in it.
-        // The cookie tells the Google and email-link return trip (/auth/callback) to land here too;
-        // the server only accepts it if it's on its short allow list.
-        localStorage.setItem(PENDING_URL, url.trim());
-        document.cookie = "verisite_next=/; path=/auth; max-age=3600; samesite=lax";
-        router.push("/signup?next=/");
+        // The login cookie was there but the session had expired.
+        goSignUp(router, url.trim());
         return;
       }
       if (!res.ok || !data.id) {
@@ -111,7 +122,7 @@ export function ScanForm() {
         hideLabel
         error={error}
         loading={loading}
-        buttonLabel="Scan free"
+        buttonLabel={loggedIn === false ? "Sign up to scan" : "Scan free"}
         loadingLabel="Scanning..."
         inputProps={{
           ref: inputRef,
@@ -128,7 +139,7 @@ export function ScanForm() {
         }}
       />
 
-      <Turnstile onToken={setToken} resetKey={resetKey} />
+      {loggedIn !== false && <Turnstile onToken={setToken} resetKey={resetKey} />}
 
       {/* Figma "Scanning" screen, shown in place under the form while /api/scan runs. */}
       {loading && (
