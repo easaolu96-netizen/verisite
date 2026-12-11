@@ -31,13 +31,17 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: (err as Error).message }, { status: 400 });
   }
 
-  // Logged-in scans are saved to the user's dashboard. The plan decides the limit (scan-limits.ts).
-  // If the session can't be read, getViewer treats them as logged out rather than fail.
+  // Scanning needs an account. Counting logged-out visitors by IP alone isn't enough: mobile
+  // networks and VPNs hand out new IPs all the time, so "1 free scan a month" would have no limit.
+  // The plan decides the limit (scan-limits.ts), counted per account and per IP.
   const viewer = await getViewer();
   if (viewer.disabled) {
-    return NextResponse.json({ error: "This account has been disabled. Log out to scan without an account." }, { status: 403 });
+    return NextResponse.json({ error: "This account has been disabled." }, { status: 403 });
   }
-  const userId = viewer.user?.id ?? null;
+  if (!viewer.user) {
+    return NextResponse.json({ error: "Create a free account to scan. It takes a minute.", code: "login" }, { status: 401 });
+  }
+  const userId = viewer.user.id;
   const ip = clientIp(request.headers);
 
   // Cloudflare's bot check, before a scan is counted or run: bots shouldn't use up anyone's quota or our server.

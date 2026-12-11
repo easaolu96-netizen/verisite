@@ -19,7 +19,7 @@ const NEVER = ["Log in or fill forms", "Touch your database", "Send attacks", "S
 
 export default function AboutPage() {
   const facts: [string, React.ReactNode][] = [
-    ["Limits", `${FREE_SCANS_PER_MONTH} free scan a month, ${PRO_SCANS_PER_HOUR} an hour on Pro.`],
+    ["Limits", `${FREE_SCANS_PER_MONTH} free scan a month with a free account, ${PRO_SCANS_PER_HOUR} an hour on Pro.`],
     ["Reports", `Private link, never indexed. Free: kept ${FREE_REPORT_HOURS} hours. Paid and Pro: ${KEPT_REPORT_DAYS} days.`],
     ["Accounts", "We keep your email, last login and last IP to stop abuse."],
     [

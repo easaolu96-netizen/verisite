@@ -30,6 +30,10 @@ function scanError(status: number, message: string, code?: string): UrlInputErro
   return { heading: "Something went wrong on our side", message };
 }
 
+// The link someone typed before being sent to sign up, so it's waiting when they come back.
+// localStorage, not sessionStorage: the email confirmation link opens in a new tab.
+const PENDING_URL = "verisite:pending-url";
+
 export function ScanForm() {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -40,6 +44,16 @@ export function ScanForm() {
   // Cloudflare bot-check token. Single use, so the widget is reset after each failed scan.
   const [token, setToken] = useState("");
   const [resetKey, setResetKey] = useState(0);
+
+  useEffect(() => {
+    const pending = localStorage.getItem(PENDING_URL);
+    if (!pending) return;
+    localStorage.removeItem(PENDING_URL);
+    // Reading browser storage has to wait until after the first render (no storage on the server).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setUrl(pending);
+    inputRef.current?.focus();
+  }, []);
 
   useEffect(() => {
     if (!loading) return;
@@ -65,6 +79,15 @@ export function ScanForm() {
         body: JSON.stringify({ url, turnstileToken: token }),
       });
       const data = await res.json().catch(() => ({}));
+      if (res.status === 401 && data.code === "login") {
+        // Logged out: sign up first, then come back to this box with the link still in it.
+        // The cookie tells the Google and email-link return trip (/auth/callback) to land here too;
+        // the server only accepts it if it's on its short allow list.
+        localStorage.setItem(PENDING_URL, url.trim());
+        document.cookie = "verisite_next=/; path=/auth; max-age=3600; samesite=lax";
+        router.push("/signup?next=/");
+        return;
+      }
       if (!res.ok || !data.id) {
         setError(scanError(res.status, data.error || "The scan failed. Try again.", data.code));
         setLoading(false);

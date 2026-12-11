@@ -28,7 +28,7 @@ export const PLANS: PlanInfo[] = [
     id: "free",
     name: "Free",
     price: 0,
-    period: "forever",
+    period: "with an account",
     features: [`${FREE_SCANS_PER_MONTH} scan a month`, "SEO and security scores", "Top 3 problems with fixes", `Kept ${FREE_REPORT_HOURS} hours`],
   },
   {

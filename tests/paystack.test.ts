@@ -192,6 +192,7 @@ describe("safeNext", () => {
   it.each([
     ["/pricing", "/pricing"],
     ["/dashboard", "/dashboard"],
+    ["/", "/"],
     [null, "/dashboard"],
     ["https://evil.example", "/dashboard"],
     ["//evil.example", "/dashboard"],

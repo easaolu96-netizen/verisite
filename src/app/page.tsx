@@ -41,9 +41,9 @@ export default async function HomePage() {
             </p>
             <ScanForm />
             <p className="flex flex-wrap gap-x-3 gap-y-1 text-small text-text-muted">
-              <span>Free</span>
+              <span>Free account</span>
               <span aria-hidden="true">·</span>
-              <span>No signup</span>
+              <span>1 scan a month</span>
               <span aria-hidden="true">·</span>
               <span>Lovable, Bolt, Replit, v0</span>
             </p>
