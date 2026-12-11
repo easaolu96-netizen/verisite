@@ -30,6 +30,17 @@ const PATHS = {
   link: <path strokeWidth={1.7} d="M6.5 9.5l3-3M7 4.5l1-1a2.5 2.5 0 0 1 3.5 3.5l-1 1M9 11.5l-1 1a2.5 2.5 0 0 1-3.5-3.5l1-1" />,
   spinner: <path d="M8 2a6 6 0 1 1-6 6" />,
   arrow: <path d="M3 8h10M9 4l4 4-4 4" />,
+  eye: (
+    <g strokeWidth={1.5}>
+      <path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z" />
+      <circle cx="8" cy="8" r="2" />
+    </g>
+  ),
+  "eye-off": (
+    <g strokeWidth={1.5}>
+      <path d="M6.6 3.7A6.4 6.4 0 0 1 8 3.5c4 0 6.5 4.5 6.5 4.5a11 11 0 0 1-1.9 2.4M4.2 4.9C2.5 6.1 1.5 8 1.5 8S4 12.5 8 12.5c1.2 0 2.3-.4 3.2-1M6.6 6.6a2 2 0 0 0 2.8 2.8M2 2l12 12" />
+    </g>
+  ),
   mail: (
     <g strokeWidth={1.6}>
       <rect x="2" y="3.5" width="12" height="9" rx="1.5" />

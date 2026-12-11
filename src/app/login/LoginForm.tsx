@@ -31,6 +31,7 @@ export function LoginForm({ mode }: { mode: AuthMode }) {
   // A bot-check token works once. The form data (with this token) is read when the form is
   // submitted, so asking for a fresh token straight away readies the next attempt.
   const [resetKey, setResetKey] = useState(0);
+  const [showPassword, setShowPassword] = useState(false);
 
   if (state.status === "sent") {
     return (
@@ -72,25 +73,38 @@ export function LoginForm({ mode }: { mode: AuthMode }) {
         />
       )}
       {withPassword && (
-        <div className="flex flex-col gap-2">
-          <TextField
-            id="password"
-            name="password"
-            type="password"
-            label={mode === "reset" ? "New password" : "Password"}
-            autoComplete={mode === "login" ? "current-password" : "new-password"}
-            minLength={mode === "login" ? undefined : MIN_PASSWORD}
-            hint={mode === "login" ? undefined : `At least ${MIN_PASSWORD} characters`}
-            required
-            disabled={pending}
-            error={error}
-          />
-          {mode === "login" && (
-            <Link href="/forgot-password" className="self-end text-small font-semibold text-accent-default hover:text-accent-hover">
-              Forgot password?
-            </Link>
-          )}
-        </div>
+        <TextField
+          id="password"
+          name="password"
+          type={showPassword ? "text" : "password"}
+          label={mode === "reset" ? "New password" : "Password"}
+          autoComplete={mode === "login" ? "current-password" : "new-password"}
+          minLength={mode === "login" ? undefined : MIN_PASSWORD}
+          hint={mode === "login" ? undefined : `At least ${MIN_PASSWORD} characters`}
+          required
+          disabled={pending}
+          error={error}
+          // Next to the label, so it's seen before typing, not only after a wrong password.
+          labelAside={
+            mode === "login" && (
+              <Link href="/forgot-password" className="text-small font-semibold text-accent-default hover:text-accent-hover">
+                Forgot password?
+              </Link>
+            )
+          }
+          trailing={
+            <button
+              type="button"
+              onClick={() => setShowPassword((s) => !s)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-pressed={showPassword}
+              aria-controls="password"
+              className="flex h-10 w-10 items-center justify-center rounded-md text-text-secondary hover:text-text-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-default"
+            >
+              <Icon name={showPassword ? "eye-off" : "eye"} className="h-5 w-5" />
+            </button>
+          }
+        />
       )}
       {mode !== "reset" && <Turnstile resetKey={resetKey} />}
       <Button type="submit" size="lg" loading={pending} className="w-full">
