@@ -5,6 +5,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { isAdmin } from "@/lib/admin";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { cancelSubscription, paystackConfigured } from "@/lib/paystack/client";
+import { PRO_PRICE_MAX_NAIRA, PRO_PRICE_MIN_NAIRA, setProPriceKobo } from "@/lib/settings";
 
 export type AdminActionState = { error: string | null; done?: string };
 
@@ -67,4 +68,24 @@ export async function deleteUser(userId: string): Promise<AdminActionState> {
 
   refresh();
   return { error: null, done: `${email} deleted.` };
+}
+
+/** The owner sets Pro's price, in whole naira. New checkouts use it at once; payments already started keep theirs. */
+export async function setProPrice(_prev: AdminActionState, formData: FormData): Promise<AdminActionState> {
+  const me = await getCurrentUser().catch(() => null);
+  if (!me || !isAdmin(me.email)) return { error: "Only the owner can do this." };
+
+  const raw = String(formData.get("naira") ?? "").replace(/[₦,\s]/g, "");
+  const naira = Number(raw);
+  if (!/^\d+$/.test(raw) || naira < PRO_PRICE_MIN_NAIRA || naira > PRO_PRICE_MAX_NAIRA) {
+    return { error: `Enter a whole naira amount from ${PRO_PRICE_MIN_NAIRA.toLocaleString("en-NG")} to ${PRO_PRICE_MAX_NAIRA.toLocaleString("en-NG")}.` };
+  }
+  try {
+    await setProPriceKobo(naira * 100);
+  } catch (err) {
+    console.error("[admin] set pro price", err);
+    return { error: "Couldn't save the price. Check that migration 0010 has been run in Supabase." };
+  }
+  refresh();
+  return { error: null, done: `Pro is now ₦${naira.toLocaleString("en-NG")}.` };
 }

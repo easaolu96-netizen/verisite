@@ -10,6 +10,9 @@ import { countByFilter, filterUsers, type AdminUser, type UserFilter } from "@/l
 import { formatNaira } from "@/lib/plans";
 import { ErrorMessage } from "@/components/ui/ErrorMessage";
 import { UserRow } from "./UserRow";
+import { ProPriceForm } from "./ProPriceForm";
+import { PRO_PRICE_MAX_NAIRA, PRO_PRICE_MIN_NAIRA, getProPriceKobo } from "@/lib/settings";
+import { withPaystackFee } from "@/lib/paystack/fees";
 
 export const metadata: Metadata = {
   title: "Admin",
@@ -44,9 +47,9 @@ async function Admin({ searchParams }: { searchParams: PageProps<"/admin">["sear
   const filter = FILTERS.some((f) => f.id === query.filter) ? (query.filter as UserFilter) : "all";
   const q = typeof query.q === "string" ? query.q.slice(0, 100) : "";
 
-  let stats, users: AdminUser[];
+  let stats, users: AdminUser[], proPriceKobo: number;
   try {
-    [stats, users] = await Promise.all([loadAdminStats(), loadAdminUsers()]);
+    [stats, users, proPriceKobo] = await Promise.all([loadAdminStats(), loadAdminUsers(), getProPriceKobo()]);
   } catch (err) {
     console.error("[admin] load", err);
     return (
@@ -88,6 +91,13 @@ async function Admin({ searchParams }: { searchParams: PageProps<"/admin">["sear
           </div>
         ))}
       </dl>
+
+      <ProPriceForm
+        currentNaira={proPriceKobo / 100}
+        feeNaira={(withPaystackFee(proPriceKobo, "NGN") - proPriceKobo) / 100}
+        min={PRO_PRICE_MIN_NAIRA}
+        max={PRO_PRICE_MAX_NAIRA}
+      />
 
       <section className="flex flex-col gap-4" aria-labelledby="users-heading">
         <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">

@@ -5,7 +5,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { isAdmin } from "@/lib/admin";
 import { paystackConfigured } from "@/lib/paystack/client";
 import { createCheckout } from "@/lib/paystack/checkout";
-import { PRO_PRICE_KOBO } from "@/lib/plans";
+import { getProPriceKobo } from "@/lib/settings";
 import { SITE_URL } from "@/lib/site";
 
 export type BuyProState = { error: string | null };
@@ -29,7 +29,8 @@ export async function buyPro(): Promise<BuyProState> {
     checkoutUrl = await createCheckout({
       type: "pro",
       email: user.email,
-      priceKobo: PRO_PRICE_KOBO,
+      // The owner can change the price in /admin; read it now, at the moment of buying.
+      priceKobo: await getProPriceKobo(),
       callbackUrl: `${SITE_URL}/dashboard`,
       userId: user.id,
     });
