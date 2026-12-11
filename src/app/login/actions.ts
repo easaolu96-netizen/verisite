@@ -7,6 +7,7 @@ import { supabaseConfigured, supabaseServer } from "@/lib/supabase/server";
 import { TURNSTILE_FAILED, verifyTurnstile } from "@/lib/turnstile";
 import { clientIp } from "@/lib/rate-limit";
 import { recordActivity } from "@/lib/viewer";
+import { TOO_MANY, hashForKey, overLimit, type LimitedAction } from "@/lib/attempts";
 import { MIN_PASSWORD, passwordProblem } from "@/lib/password";
 
 export type AuthState =
@@ -32,14 +33,19 @@ function notConfigured(email?: string): AuthState {
   };
 }
 
-/** Email, the bot check and Supabase being set up: what every form here checks first. */
-async function precheck(formData: FormData): Promise<{ email: string; ip: string; error?: AuthState }> {
+/** Email, the bot check, the hourly attempt cap and Supabase being set up: what every form here checks first. */
+async function precheck(formData: FormData, action: "login" | "signup" | "reset"): Promise<{ email: string; ip: string; error?: AuthState }> {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const ip = clientIp(await headers());
   if (!EMAIL_RE.test(email)) return { email, ip, error: { status: "error", error: "Enter a valid email address.", email } };
   if (!(await verifyTurnstile(formData.get("cf-turnstile-response"), ip))) {
     return { email, ip, error: { status: "error", error: TURNSTILE_FAILED, email } };
   }
+  // Per IP, and for logins per email too, so guessing one account's password from many networks is capped.
+  const checks: [LimitedAction, string][] = [[action, ip]];
+  if (action === "login") checks.push(["login-email", hashForKey(email)]);
+  const over = await Promise.all(checks.map(([a, who]) => overLimit(a, who)));
+  if (over.some(Boolean)) return { email, ip, error: { status: "error", error: TOO_MANY, email } };
   if (!supabaseConfigured()) return { email, ip, error: notConfigured(email) };
   return { email, ip };
 }
@@ -65,7 +71,7 @@ function authError(err: { status?: number; code?: string; message: string }, ema
 }
 
 export async function logIn(_prev: AuthState, formData: FormData): Promise<AuthState> {
-  const { email, ip, error } = await precheck(formData);
+  const { email, ip, error } = await precheck(formData, "login");
   if (error) return error;
   const password = String(formData.get("password") ?? "");
   if (!password) return { status: "error", error: "Enter your password.", email };
@@ -78,7 +84,7 @@ export async function logIn(_prev: AuthState, formData: FormData): Promise<AuthS
 }
 
 export async function signUp(_prev: AuthState, formData: FormData): Promise<AuthState> {
-  const { email, ip, error } = await precheck(formData);
+  const { email, ip, error } = await precheck(formData, "signup");
   if (error) return error;
   const password = String(formData.get("password") ?? "");
   const weak = passwordProblem(password);
@@ -105,7 +111,7 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
 }
 
 export async function sendPasswordReset(_prev: AuthState, formData: FormData): Promise<AuthState> {
-  const { email, error } = await precheck(formData);
+  const { email, error } = await precheck(formData, "reset");
   if (error) return error;
   const supabase = await supabaseServer();
   const { error: err } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${siteUrl()}/auth/callback` });

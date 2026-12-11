@@ -46,12 +46,12 @@ export async function consumeScanQuota(opts: { ip: string; userId?: string | nul
   return { allowed: used <= rule.limit, limit: rule.limit, used, per: rule.per };
 }
 
-/** Client IP as seen by Netlify (x-nf-client-connection-ip) or a standard proxy. */
+/**
+ * Client IP. Netlify sets x-nf-client-connection-ip itself, so it can't be faked. Elsewhere,
+ * only the LAST x-forwarded-for entry is trusted: it's added by the proxy right in front of us,
+ * while earlier entries come from the visitor and can say anything.
+ */
 export function clientIp(headers: Headers): string {
-  return (
-    headers.get("x-nf-client-connection-ip") ||
-    headers.get("x-forwarded-for")?.split(",")[0].trim() ||
-    headers.get("x-real-ip") ||
-    "unknown"
-  );
+  const forwarded = headers.get("x-forwarded-for")?.split(",").map((s) => s.trim()).filter(Boolean);
+  return headers.get("x-nf-client-connection-ip") || headers.get("x-real-ip") || forwarded?.at(-1) || "unknown";
 }

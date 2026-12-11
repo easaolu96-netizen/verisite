@@ -7,6 +7,7 @@ import { paystackConfigured } from "@/lib/paystack/client";
 import { createCheckout } from "@/lib/paystack/checkout";
 import { getProPriceKobo } from "@/lib/settings";
 import { SITE_URL } from "@/lib/site";
+import { TOO_MANY, overLimit } from "@/lib/attempts";
 
 export type BuyProState = { error: string | null };
 
@@ -22,6 +23,9 @@ export async function buyPro(): Promise<BuyProState> {
 
   if (isAdmin(user.email)) return { error: "Your owner account already has everything Pro includes, free." };
   if (!paystackConfigured()) return { error: "Pro can't be bought yet." };
+
+  // Each try saves a payments row and calls Paystack, so cap how many one account can open.
+  if (await overLimit("checkout", `user:${user.id}`)) return { error: TOO_MANY };
 
   // redirect() works by throwing, so it stays outside the try block.
   let checkoutUrl: string;

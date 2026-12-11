@@ -26,6 +26,8 @@ export function scannerUserAgent(): string {
  * Turns whatever the user pasted into a URL we're willing to scan.
  * "myapp.lovable.app" becomes "https://myapp.lovable.app/".
  */
+const ALLOWED_PORTS = new Set(["80", "443", "8080", "8443"]);
+
 export function normalizeScanUrl(input: string): URL {
   const trimmed = input.trim();
   if (!trimmed) throw new ScanBlockedError("Paste a link to scan.");
@@ -43,6 +45,11 @@ export function normalizeScanUrl(input: string): URL {
   }
   if (url.protocol !== "http:" && url.protocol !== "https:") {
     throw new ScanBlockedError("Only http and https links can be scanned.");
+  }
+  // Websites only. Any other port would let the scanner be used to probe other services
+  // (SSH, databases, mail) on someone else's server.
+  if (url.port && !ALLOWED_PORTS.has(url.port)) {
+    throw new ScanBlockedError("Only websites on the usual ports can be scanned (80, 443, 8080 or 8443).");
   }
   if (url.username || url.password) {
     throw new ScanBlockedError("Links with a username or password in them can't be scanned.");
@@ -260,6 +267,10 @@ export async function safeFetch(
         next = new URL(location, current);
       } catch {
         throw new FetchFailedError("The site redirected to an invalid link.");
+      }
+      // Same rules as the link they typed: a redirect mustn't be a way round them.
+      if ((next.protocol !== "http:" && next.protocol !== "https:") || (next.port && !ALLOWED_PORTS.has(next.port))) {
+        throw new ScanBlockedError("The site redirected to an address we don't scan.");
       }
       redirects.push(next.href);
       current = next;

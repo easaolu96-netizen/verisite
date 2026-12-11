@@ -67,3 +67,21 @@ describe("CSP", () => {
     expect(csp).not.toContain("unsafe-eval");
   });
 });
+
+describe("scanner ports", () => {
+  it("allows normal web ports and refuses others", async () => {
+    const { normalizeScanUrl } = await import("@/lib/scanner/safe-fetch");
+    expect(normalizeScanUrl("example.com").href).toBe("https://example.com/");
+    expect(normalizeScanUrl("example.com:8443").port).toBe("8443");
+    expect(() => normalizeScanUrl("example.com:22")).toThrow(/usual ports/);
+    expect(() => normalizeScanUrl("http://example.com:5432")).toThrow(/usual ports/);
+  });
+});
+
+describe("client IP", () => {
+  it("trusts Netlify's header, then only the last forwarded entry", async () => {
+    const { clientIp } = await import("@/lib/rate-limit");
+    expect(clientIp(new Headers({ "x-nf-client-connection-ip": "1.1.1.1", "x-forwarded-for": "6.6.6.6" }))).toBe("1.1.1.1");
+    expect(clientIp(new Headers({ "x-forwarded-for": "6.6.6.6, 2.2.2.2" }))).toBe("2.2.2.2");
+  });
+});

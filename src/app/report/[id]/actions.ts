@@ -7,6 +7,9 @@ import { paystackConfigured } from "@/lib/paystack/client";
 import { createCheckout } from "@/lib/paystack/checkout";
 import { REPORT_PRICE_KOBO } from "@/lib/plans";
 import { SITE_URL } from "@/lib/site";
+import { headers } from "next/headers";
+import { clientIp } from "@/lib/rate-limit";
+import { TOO_MANY, overLimit } from "@/lib/attempts";
 
 export type UnlockState = { error: string | null; email?: string };
 
@@ -25,6 +28,9 @@ export async function startReportCheckout(scanId: string, _prev: UnlockState, fo
       email,
     };
   }
+
+  // Each try saves a payments row and calls Paystack, so a script can't open thousands.
+  if (await overLimit("checkout", clientIp(await headers()))) return { error: TOO_MANY, email };
 
   // redirect() works by throwing, so both redirects stay outside the try block.
   let checkoutUrl: string;
