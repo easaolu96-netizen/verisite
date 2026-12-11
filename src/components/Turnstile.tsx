@@ -59,6 +59,13 @@ export function Turnstile({ onToken, resetKey = 0 }: { onToken?: (token: string)
           size: "flexible",
           callback: (t: string) => tokenCb.current?.(t),
           "expired-callback": () => tokenCb.current?.(""),
+          // Cloudflare's code says why the check failed (wrong hostname, bad key, blocked browser).
+          // Returning true tells Turnstile we handled it, so it doesn't throw.
+          "error-callback": (code: string) => {
+            console.warn(`Turnstile error ${code}`);
+            tokenCb.current?.("");
+            return true;
+          },
         });
       })
       .catch((err) => console.error(err));
