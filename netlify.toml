@@ -1,0 +1,14 @@
+# Netlify build settings for Verisite. Netlify detects Next.js and adds its Next.js runtime on its own.
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  # Next.js 16 needs Node 20.9 or newer.
+  NODE_VERSION = "22"
+  # Keep Next.js's anonymous usage reporting off on the build machine.
+  NEXT_TELEMETRY_DISABLED = "1"
+
+# netlify/functions/weekly-rescan.mts is a Scheduled Function (hourly). Netlify finds it in this folder.
+[functions]
+  directory = "netlify/functions"

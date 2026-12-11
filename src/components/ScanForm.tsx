@@ -1,0 +1,128 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { UrlInput, type UrlInputError } from "@/components/ui/UrlInput";
+import { ProgressStep } from "@/components/ui/ProgressStep";
+import { Turnstile } from "@/components/Turnstile";
+
+// Shown as a checklist while the scan runs. They match what the server does, in order,
+// so a slow scan reads as progress instead of a frozen button.
+const STEPS = [
+  "Loading your page",
+  "Reading robots.txt and sitemap.xml",
+  "Checking HTTPS and security headers",
+  "Looking for exposed .env and .git files",
+  "Searching your JavaScript for secret keys",
+  "Scoring and writing the report",
+];
+
+/**
+ * The API's message says what went wrong; the status says whose problem it is, which
+ * decides the heading, the colour and whether the field itself is marked wrong.
+ */
+function scanError(status: number, message: string, code?: string): UrlInputError {
+  if (code === "turnstile") return { heading: "Quick check failed", message, tone: "warning" };
+  if (status === 400) return { heading: "We can't scan that link", message, fieldInvalid: true };
+  if (status === 422) return { heading: "We couldn't load that site", message };
+  if (status === 429) return { heading: "Scan limit reached", message, tone: "warning" };
+  if (status === 403) return { heading: "Account disabled", message };
+  return { heading: "Something went wrong on our side", message };
+}
+
+export function ScanForm() {
+  const router = useRouter();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [url, setUrl] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [step, setStep] = useState(0);
+  const [error, setError] = useState<UrlInputError | null>(null);
+  // Cloudflare bot-check token. Single use, so the widget is reset after each failed scan.
+  const [token, setToken] = useState("");
+  const [resetKey, setResetKey] = useState(0);
+
+  useEffect(() => {
+    if (!loading) return;
+    const timer = setInterval(() => setStep((s) => Math.min(s + 1, STEPS.length - 1)), 2200);
+    return () => clearInterval(timer);
+  }, [loading]);
+
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (loading) return;
+    if (!url.trim()) {
+      setError({ message: "Paste your app's link first, for example myapp.lovable.app", fieldInvalid: true });
+      inputRef.current?.focus();
+      return;
+    }
+    setError(null);
+    setStep(0);
+    setLoading(true);
+    try {
+      const res = await fetch("/api/scan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url, turnstileToken: token }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.id) {
+        setError(scanError(res.status, data.error || "The scan failed. Try again.", data.code));
+        setLoading(false);
+        setResetKey((k) => k + 1);
+        return;
+      }
+      setStep(STEPS.length - 1);
+      router.push(`/report/${data.id}`);
+    } catch {
+      setError({ heading: "No connection", message: "Couldn't reach Verisite. Check your internet connection and try again." });
+      setLoading(false);
+      setResetKey((k) => k + 1);
+    }
+  }
+
+  return (
+    <form onSubmit={onSubmit} className="w-full" noValidate>
+      <UrlInput
+        id="scan-url"
+        label="Your app's link"
+        hideLabel
+        error={error}
+        loading={loading}
+        buttonLabel="Scan free"
+        loadingLabel="Scanning..."
+        inputProps={{
+          ref: inputRef,
+          inputMode: "url",
+          autoComplete: "url",
+          autoCapitalize: "none",
+          spellCheck: false,
+          placeholder: "myapp.lovable.app",
+          value: url,
+          onChange: (e) => {
+            setUrl(e.target.value);
+            if (error) setError(null);
+          },
+        }}
+      />
+
+      <Turnstile onToken={setToken} resetKey={resetKey} />
+
+      {/* Figma "Scanning" screen, shown in place under the form while /api/scan runs. */}
+      {loading && (
+        <section className="mt-4 flex flex-col gap-4" aria-label="Scan progress">
+          <p className="text-small text-text-secondary">
+            Scanning <span className="break-all font-semibold text-text-primary">{url.trim()}</span>. Keep this tab open.
+          </p>
+          <ol className="rounded-md border border-border-default bg-bg-subtle px-4 py-2" aria-live="polite">
+            {STEPS.map((label, i) => (
+              <ProgressStep key={label} state={i < step ? "done" : i === step ? "active" : "pending"}>
+                {label}
+              </ProgressStep>
+            ))}
+          </ol>
+
+        </section>
+      )}
+    </form>
+  );
+}

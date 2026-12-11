@@ -1,0 +1,82 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens. Names match the Figma variables in "Verisite – UI"
+ * (text/primary -> --color-text-primary -> text-text-primary, and so on).
+ * `static` keeps every token in :root, so the legacy aliases below can point at them.
+ */
+@theme static {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+
+  --color-text-primary: #111111;
+  --color-text-secondary: #555555;
+  --color-text-muted: #8a8a8a;
+  --color-bg-page: #ffffff;
+  --color-bg-subtle: #f6f6f4;
+  --color-border-default: #e4e4e0;
+  --color-accent-default: #1f4fd8;
+  --color-accent-hover: #183fb0;
+  --color-status-pass: #15803d;
+  --color-status-pass-bg: #e9f7ee;
+  --color-status-warn: #b45309;
+  --color-status-warn-bg: #fdf3e6;
+  --color-status-fail: #b91c1c;
+  --color-status-fail-bg: #fdecec;
+  --color-whatsapp-default: #25d366;
+  --color-whatsapp-hover: #1ebe5a;
+  --color-whatsapp-text: #0b3d1f;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+
+  --shadow-card: 0 1px 3px rgb(0 0 0 / 0.06), 0 4px 12px -2px rgb(0 0 0 / 0.04);
+
+  /* Type scale from Figma text styles */
+  --text-display: 2rem;
+  --text-display--line-height: 2.5rem;
+  --text-display--letter-spacing: -0.015em;
+  --text-display-lg: 2.75rem;
+  --text-display-lg--line-height: 3.25rem;
+  --text-display-lg--letter-spacing: -0.015em;
+  /* Home page headline only: one big statement carries the page instead of paragraphs. */
+  --text-hero: 3.75rem;
+  --text-hero--line-height: 3.875rem;
+  --text-hero--letter-spacing: -0.035em;
+  --text-h1: 1.5rem;
+  --text-h1--line-height: 2rem;
+  --text-h1--letter-spacing: -0.015em;
+  --text-h2: 1.25rem;
+  --text-h2--line-height: 1.75rem;
+  --text-h3: 1rem;
+  --text-h3--line-height: 1.5rem;
+  --text-body: 1rem;
+  --text-body--line-height: 1.5rem;
+  --text-small: 0.875rem;
+  --text-small--line-height: 1.25rem;
+  --text-mono: 0.8125rem;
+  --text-mono--line-height: 1.25rem;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--color-bg-page);
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-accent-default) 18%, transparent);
+}
+
+@media print {
+  header,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+}
