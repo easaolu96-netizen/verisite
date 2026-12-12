@@ -116,6 +116,12 @@ if (Test-Path (Join-Path $InstallDir ".git")) {
   git clone $RepoUrl $InstallDir
 }
 
+# The sibling scripts (run-server.ps1 etc.) always come from inside the cloned repo from here
+# on, never from wherever this copy of install.ps1 itself happened to be run from ($PSScriptRoot
+# is wrong whenever install.ps1 is downloaded and run from outside $InstallDir, which is exactly
+# what happens when it's fetched standalone, e.g. to check for winget before the repo exists).
+$scriptsDir = Join-Path $InstallDir "deploy\windows-server"
+
 $envFile = Join-Path $InstallDir ".env.local"
 if (-not (Test-Path $envFile)) {
   Write-Host ""
@@ -142,7 +148,7 @@ try {
 if ($haveCaddy -and -not $sharedCaddy) {
   $caddyDir = "C:\Caddy"
   New-Item -ItemType Directory -Force -Path $caddyDir | Out-Null
-  $template = Get-Content (Join-Path $PSScriptRoot "Caddyfile.template") -Raw
+  $template = Get-Content (Join-Path $scriptsDir "Caddyfile.template") -Raw
   $template.Replace("{{DOMAIN}}", $Domain).Replace("{{PORT}}", $Port) | Set-Content -Encoding utf8 (Join-Path $caddyDir "Caddyfile")
   New-Item -ItemType Directory -Force -Path (Join-Path $caddyDir "logs") | Out-Null
 
@@ -171,7 +177,7 @@ function Register-StartupTask([string]$Name, [string]$Command) {
   Start-ScheduledTask -TaskName $Name
 }
 
-Register-StartupTask -Name "VerisiteApp" -Command "& '$(Join-Path $PSScriptRoot 'run-server.ps1')' -InstallDir '$InstallDir' -Port $Port"
+Register-StartupTask -Name "VerisiteApp" -Command "& '$(Join-Path $scriptsDir 'run-server.ps1')' -InstallDir '$InstallDir' -Port $Port"
 if ($haveCaddy -and -not $sharedCaddy) {
   Register-StartupTask -Name "VerisiteCaddy" -Command "caddy run --config C:\Caddy\Caddyfile"
 }
@@ -179,7 +185,7 @@ if ($haveCaddy -and -not $sharedCaddy) {
 # Hourly cron: deletes expired reports and rescans watched sites that are due. Same job Netlify's
 # weekly-rescan.mts did; only one of the two should ever run against the same site at once.
 Unregister-ScheduledTask -TaskName "VerisiteCron" -Confirm:$false -ErrorAction SilentlyContinue
-$cronAction = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$(Join-Path $PSScriptRoot 'cron-rescan.ps1')`" -InstallDir `"$InstallDir`""
+$cronAction = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$(Join-Path $scriptsDir 'cron-rescan.ps1')`" -InstallDir `"$InstallDir`""
 # [TimeSpan]::MaxValue looks like "forever" but Task Scheduler's XML schema rejects a duration
 # that large ("out of range"). 10 years repeats hourly for longer than this server will likely
 # run without install.ps1 being rerun anyway, which re-registers this task from scratch.
@@ -198,7 +204,7 @@ try {
 
 if ($sharedCaddy) {
   Write-Host "`nLast step - add Verisite to the Caddy that's already running here:" -ForegroundColor Cyan
-  Write-Host "  & '$(Join-Path $PSScriptRoot 'add-verisite-site.ps1')' -Domain $Domain -Port $Port"
+  Write-Host "  & '$(Join-Path $scriptsDir 'add-verisite-site.ps1')' -Domain $Domain -Port $Port"
   Write-Host "(it will ask you for the exact Caddyfile path if it isn't C:\Caddy\Caddyfile)"
 } else {
   Write-Host "`nNext: test it before touching DNS. See README.md 'Test before you cut over'." -ForegroundColor Cyan
