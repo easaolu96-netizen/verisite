@@ -19,20 +19,12 @@ export const metadata: Metadata = pageMeta({
 export default function PricingPage() {
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-10 px-4 pb-20 pt-10 lg:pt-16">
-      <div>
-        <h1 className="text-display font-semibold text-text-primary lg:text-display-lg">Pricing</h1>
-        <p className="mt-2 text-body text-text-secondary">Scan free. Pay when you want every fix.</p>
-      </div>
+      <h1 className="text-display font-semibold text-text-primary lg:text-display-lg">Pricing</h1>
 
       {/* The page shell is cached; only the cards wait for the Pro price the owner sets in /admin. */}
       <Suspense fallback={<PlanCards proNaira={null} />}>
         <PricedPlanCards />
       </Suspense>
-
-      <p className="text-small text-text-muted">
-        Paystack&apos;s fee is added at checkout. Pay by card, bank transfer or USSD. Pro doesn&apos;t renew by itself: pay again to add 30
-        days.
-      </p>
     </div>
   );
 }
@@ -46,8 +38,9 @@ async function PricedPlanCards() {
 function PlanCards({ proNaira }: { proNaira: number | null }) {
   const payments = paystackConfigured();
   return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-      {PLANS.map((plan) => (
+    // Two cards: Free and Pro. A single report is still unlocked from the report page itself.
+    <div className="grid max-w-3xl grid-cols-1 gap-4 md:grid-cols-2">
+      {PLANS.filter((plan) => plan.id !== "report").map((plan) => (
         <PricingCard
           key={plan.id}
           name={plan.name}
@@ -58,9 +51,6 @@ function PlanCards({ proNaira }: { proNaira: number | null }) {
           action={
             plan.id === "free" ? (
               <ScanLink label="Scan free" />
-            ) : plan.id === "report" && payments ? (
-              // A report is unlocked from the report itself, so this starts with a scan.
-              <ScanLink label="Scan, then unlock" signUpLabel="Sign up, then unlock" />
             ) : plan.id === "pro" && payments ? (
               <BuyProButton label="Go Pro" primary />
             ) : (
