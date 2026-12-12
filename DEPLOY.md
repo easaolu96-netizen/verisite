@@ -4,6 +4,10 @@ Follow this top to bottom the first time. Every step is a click in a dashboard o
 
 The example domain below is `verisite.kashdigit.com`. Use whatever subdomain you pick.
 
+**Hosting on your own Windows server instead of Netlify?** Use
+[`deploy/windows-server/README.md`](deploy/windows-server/README.md) instead of sections 1-3
+below (steps 4 onward — Supabase, Paystack, Resend, Cloudflare — are the same either way).
+
 ---
 
 ## 1. Put the code on GitHub

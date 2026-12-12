@@ -1,0 +1,157 @@
+<#
+ .SYNOPSIS
+   First-time setup: installs what's needed, pulls the code, builds it, and makes it run on
+   its own (at startup, and restarting itself if it ever crashes).
+
+ .DESCRIPTION
+   Run this ONCE, in an elevated (Run as Administrator) PowerShell window, on the server.
+   It installs Node.js and Git via winget (Windows' own package manager — nothing downloaded
+   from anywhere else), clones this repo, builds it, writes a Caddyfile for HTTPS, and
+   registers two Scheduled Tasks that start the app and Caddy when the server boots:
+     - VerisiteApp   runs run-server.ps1, which keeps "next start" running
+     - VerisiteCaddy runs Caddy, which gets the HTTPS certificate and proxies to the app
+   It does NOT create .env.local for you: copy your own values there by hand (never type
+   secrets into chat). It stops with a clear message if that file is missing.
+
+ .EXAMPLE
+   & .\install.ps1 -Domain verisite.kashdigit.com
+#>
+[CmdletBinding()]
+param(
+  # The domain Caddy gets a certificate for and serves. Must already point at this server's
+  # IP address for the certificate step to work (DNS cutover can happen after you've tested
+  # on the server's own IP — see README.md).
+  [Parameter(Mandatory = $true)][string]$Domain,
+  [string]$RepoUrl = "https://github.com/easaolu96-netizen/verisite.git",
+  [string]$InstallDir = "C:\Verisite",
+  [int]$Port = 3000
+)
+$ErrorActionPreference = "Stop"
+
+function Require-Admin {
+  $id = [Security.Principal.WindowsIdentity]::GetCurrent()
+  $p = New-Object Security.Principal.WindowsPrincipal($id)
+  if (-not $p.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+    throw "Run this in an elevated PowerShell window: right-click PowerShell, 'Run as Administrator'."
+  }
+}
+
+function Ensure-Winget {
+  if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
+    throw "winget isn't available. Install 'App Installer' from the Microsoft Store, then run this again."
+  }
+}
+
+function Ensure-Package([string]$Id, [string]$CommandToCheck) {
+  if (Get-Command $CommandToCheck -ErrorAction SilentlyContinue) {
+    Write-Host "$CommandToCheck already installed." -ForegroundColor DarkGray
+    return
+  }
+  Write-Host "Installing $Id via winget..." -ForegroundColor Cyan
+  winget install --id $Id -e --source winget --accept-package-agreements --accept-source-agreements --silent
+  # PATH only updates for new processes; re-read it so the rest of this script sees the new command.
+  $env:Path = [System.Environment]::GetEnvironmentVariable("Path", "Machine") + ";" + [System.Environment]::GetEnvironmentVariable("Path", "User")
+  if (-not (Get-Command $CommandToCheck -ErrorAction SilentlyContinue)) {
+    throw "$CommandToCheck still isn't on PATH. Close this window, open a new elevated PowerShell, and run install.ps1 again."
+  }
+}
+
+Require-Admin
+Ensure-Winget
+
+Ensure-Package -Id "OpenJS.NodeJS.LTS" -CommandToCheck "node"
+Ensure-Package -Id "Git.Git" -CommandToCheck "git"
+
+# Caddy is optional: if winget doesn't have it here, the script still sets up the app itself,
+# and README.md explains the one-line fallback (download from caddyserver.com yourself).
+$haveCaddy = $true
+try { Ensure-Package -Id "CaddyServer.Caddy" -CommandToCheck "caddy" } catch {
+  $haveCaddy = $false
+  Write-Warning "Couldn't install Caddy via winget. See README.md 'If winget has no Caddy package'."
+}
+
+Write-Host "`nGetting the code..." -ForegroundColor Cyan
+if (Test-Path (Join-Path $InstallDir ".git")) {
+  git -C $InstallDir fetch origin
+  git -C $InstallDir checkout main
+  git -C $InstallDir reset --hard origin/main
+} else {
+  git clone $RepoUrl $InstallDir
+}
+
+$envFile = Join-Path $InstallDir ".env.local"
+if (-not (Test-Path $envFile)) {
+  Write-Host ""
+  Write-Warning ".env.local is missing. Create it now:"
+  Write-Host "  1. Copy $InstallDir\.env.example to $envFile"
+  Write-Host "  2. Fill in the real values (copy them from your working .env.local on your own PC;"
+  Write-Host "     never paste secrets into chat with Claude, or anywhere else)."
+  Write-Host "  3. Set NEXT_PUBLIC_SITE_URL=https://$Domain in it."
+  Write-Host "  4. Run install.ps1 again."
+  exit 1
+}
+
+Write-Host "`nInstalling packages and building..." -ForegroundColor Cyan
+Push-Location $InstallDir
+try {
+  npm ci
+  npm run build
+} finally {
+  Pop-Location
+}
+
+# --- Caddy config: reverse proxy to the app, HTTPS handled automatically. ---
+if ($haveCaddy) {
+  $caddyDir = "C:\Caddy"
+  New-Item -ItemType Directory -Force -Path $caddyDir | Out-Null
+  $template = Get-Content (Join-Path $PSScriptRoot "Caddyfile.template") -Raw
+  $template.Replace("{{DOMAIN}}", $Domain).Replace("{{PORT}}", $Port) | Set-Content -Encoding utf8 (Join-Path $caddyDir "Caddyfile")
+  New-Item -ItemType Directory -Force -Path (Join-Path $caddyDir "logs") | Out-Null
+}
+
+# --- Firewall: open 80 and 443 for everyone (needed for HTTPS and Let's Encrypt). ---
+foreach ($rule in @(
+  @{ Name = "Verisite HTTP"; Port = 80 },
+  @{ Name = "Verisite HTTPS"; Port = 443 }
+)) {
+  if (-not (Get-NetFirewallRule -DisplayName $rule.Name -ErrorAction SilentlyContinue)) {
+    New-NetFirewallRule -DisplayName $rule.Name -Direction Inbound -Protocol TCP -LocalPort $rule.Port -Action Allow | Out-Null
+  }
+}
+Write-Host "Opened Windows Firewall ports 80 and 443. If your host (the company you bought the RDP from)" -ForegroundColor DarkGray
+Write-Host "has its own separate firewall/security-group panel, open 80 and 443 there too." -ForegroundColor DarkGray
+
+# --- Scheduled Tasks: start at boot, restart themselves if they ever stop. ---
+function Register-StartupTask([string]$Name, [string]$Command) {
+  Unregister-ScheduledTask -TaskName $Name -Confirm:$false -ErrorAction SilentlyContinue
+  $action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command `"$Command`""
+  $trigger = New-ScheduledTaskTrigger -AtStartup
+  $principal = New-ScheduledTaskPrincipal -UserId "SYSTEM" -LogonType ServiceAccount -RunLevel Highest
+  $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) -ExecutionTimeLimit (New-TimeSpan -Days 0)
+  Register-ScheduledTask -TaskName $Name -Action $action -Trigger $trigger -Principal $principal -Settings $settings | Out-Null
+  Start-ScheduledTask -TaskName $Name
+}
+
+Register-StartupTask -Name "VerisiteApp" -Command "& '$(Join-Path $PSScriptRoot 'run-server.ps1')' -InstallDir '$InstallDir' -Port $Port"
+if ($haveCaddy) {
+  Register-StartupTask -Name "VerisiteCaddy" -Command "caddy run --config C:\Caddy\Caddyfile"
+}
+
+# Hourly cron: deletes expired reports and rescans watched sites that are due. Same job Netlify's
+# weekly-rescan.mts did; only one of the two should ever run against the same site at once.
+Unregister-ScheduledTask -TaskName "VerisiteCron" -Confirm:$false -ErrorAction SilentlyContinue
+$cronAction = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$(Join-Path $PSScriptRoot 'cron-rescan.ps1')`" -InstallDir `"$InstallDir`""
+$cronTrigger = New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Hours 1) -RepetitionDuration ([TimeSpan]::MaxValue)
+$cronPrincipal = New-ScheduledTaskPrincipal -UserId "SYSTEM" -LogonType ServiceAccount -RunLevel Highest
+Register-ScheduledTask -TaskName "VerisiteCron" -Action $cronAction -Trigger $cronTrigger -Principal $cronPrincipal | Out-Null
+
+Write-Host "`nDone. Checking the app answers locally..." -ForegroundColor Cyan
+Start-Sleep -Seconds 8
+try {
+  $r = Invoke-WebRequest "http://127.0.0.1:$Port/" -UseBasicParsing -TimeoutSec 15
+  Write-Host "App responded: HTTP $($r.StatusCode)" -ForegroundColor Green
+} catch {
+  Write-Warning "App didn't answer yet on port $Port. Give it another moment, or check C:\Verisite\logs\app.log"
+}
+
+Write-Host "`nNext: test it before touching DNS. See README.md 'Test before you cut over'." -ForegroundColor Cyan

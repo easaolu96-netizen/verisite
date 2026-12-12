@@ -1,0 +1,24 @@
+# Caddy config for Verisite. install.ps1 fills in {{DOMAIN}} and {{PORT}} and saves this as
+# C:\Caddy\Caddyfile. Caddy gets and renews the HTTPS certificate on its own (Let's Encrypt) —
+# nothing to configure for that part, as long as the domain already points at this server
+# and ports 80/443 reach it.
+
+{{DOMAIN}} {
+	reverse_proxy 127.0.0.1:{{PORT}}
+
+	# Compresses responses, same as most hosts do by default.
+	encode gzip
+
+	log {
+		output file C:\Caddy\logs\access.log {
+			roll_size 10MiB
+			roll_keep 5
+		}
+	}
+}
+
+# A visitor who reaches this server directly by IP address (not the domain) gets a plain
+# response instead of silently getting the main site or a certificate error.
+:80 {
+	respond "Verisite" 200
+}
