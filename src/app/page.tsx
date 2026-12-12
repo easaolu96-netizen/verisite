@@ -85,19 +85,6 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* The full list of what we read and never do lives on /about; here it's one promise. */}
-      <section className="bg-text-primary text-bg-page">
-        <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-12 sm:flex-row sm:items-center sm:justify-between lg:py-16">
-          <div>
-            <h2 className="text-h1 font-semibold">Read-only. Always.</h2>
-            <p className="mt-2 max-w-md text-body opacity-80">We see only what any visitor sees. No logins, no forms, no database access.</p>
-          </div>
-          <Link href="/about" className="inline-flex items-center gap-1 text-body font-semibold underline-offset-4 hover:underline">
-            How it works
-            <Icon name="arrow" className="h-4 w-4" />
-          </Link>
-        </div>
-      </section>
     </>
   );
 }

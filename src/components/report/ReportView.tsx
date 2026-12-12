@@ -58,6 +58,7 @@ export function ReportView({
   reportUrl,
   scanId,
   deletesAt,
+  showHeader = true,
 }: {
   /** When the cleanup deletes this report, and whether it's on the longer (paid/Pro) clock. Left out when unknown, and for the sample report. */
   deletesAt?: { at: string; kept: boolean };
@@ -72,6 +73,8 @@ export function ReportView({
   reportUrl: string;
   /** The stored scan's id. Left out for the sample report, which has no badge and isn't a real scan. */
   scanId?: string;
+  /** Hides the hostname/scan date/platform/Open site line. Off for the sample report (demo content). */
+  showHeader?: boolean;
 }) {
   const { unlocked, lockedIds } = access;
   const fixHref = (checkTitle?: string) => whatsappFixUrl({ siteUrl: report.finalUrl, reportUrl, checkTitle });
@@ -128,27 +131,31 @@ export function ReportView({
 
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0">
-          <h1 className="break-words text-display font-semibold text-text-primary lg:text-display-lg">{hostname}</h1>
-          <p className="mt-2 flex flex-wrap gap-x-2 gap-y-1 text-small text-text-secondary">
-            <span>Scanned {scannedAt} UTC</span>
-            {platformName && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span>{platformName}</span>
-              </>
-            )}
-            <span aria-hidden="true">·</span>
-            <a href={report.finalUrl} target="_blank" rel="noopener noreferrer nofollow" className="underline hover:text-text-primary">
-              Open site
-            </a>
-          </p>
-          {deletedAt && (
-            <p className="mt-1 text-small text-text-muted">
-              {deletesAt?.kept ? "Kept until" : "Deleted"} {deletedAt} UTC
+        {showHeader ? (
+          <div className="min-w-0">
+            <h1 className="break-words text-display font-semibold text-text-primary lg:text-display-lg">{hostname}</h1>
+            <p className="mt-2 flex flex-wrap gap-x-2 gap-y-1 text-small text-text-secondary">
+              <span>Scanned {scannedAt} UTC</span>
+              {platformName && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>{platformName}</span>
+                </>
+              )}
+              <span aria-hidden="true">·</span>
+              <a href={report.finalUrl} target="_blank" rel="noopener noreferrer nofollow" className="underline hover:text-text-primary">
+                Open site
+              </a>
             </p>
-          )}
-        </div>
+            {deletedAt && (
+              <p className="mt-1 text-small text-text-muted">
+                {deletesAt?.kept ? "Kept until" : "Deleted"} {deletedAt} UTC
+              </p>
+            )}
+          </div>
+        ) : (
+          <div />
+        )}
         <div className="flex shrink-0 flex-wrap gap-2">
           <ShareButton />
           {unlocked && <PrintButton />}

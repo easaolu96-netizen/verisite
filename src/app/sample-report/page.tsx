@@ -21,13 +21,12 @@ export default async function SampleReportPage() {
       access={{ unlocked: true, lockedIds: new Set() }}
       reportUrl={`${SITE_URL}/sample-report`}
       banner={
-        <div className="no-print flex flex-col gap-4 rounded-md border border-border-default bg-bg-subtle p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-          <p className="text-small text-text-secondary">
-            <span className="font-semibold text-text-primary">Sample report</span> of a demo app with common problems.
-          </p>
+        <div className="no-print flex justify-end">
           <ButtonLink href="/#scan">Scan your app</ButtonLink>
         </div>
       }
+      // The sample is demo content; the real url/date/platform header would be noise here.
+      showHeader={false}
     />
   );
 }
