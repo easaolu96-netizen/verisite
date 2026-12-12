@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getProSettings } from "@/lib/settings";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
@@ -28,7 +29,7 @@ export default function DashboardPage({ searchParams }: PageProps<"/dashboard">)
 async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard">["searchParams"] }) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
-  const [scans, billing, monitors, query] = await Promise.all([listMyScans(), getMyBilling(user.id), listMyMonitors(), searchParams]);
+  const [scans, billing, monitors, query, pro] = await Promise.all([listMyScans(), getMyBilling(user.id), listMyMonitors(), searchParams, getProSettings()]);
 
   let notice: React.ReactNode = null;
   if (typeof query.reference === "string") {
@@ -39,7 +40,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
     }
   }
 
-  return <DashboardView email={user.email} billing={billing} scans={scans} monitors={monitors} notice={notice} admin={isAdmin(user.email)} />;
+  return <DashboardView email={user.email} billing={billing} pro={pro} scans={scans} monitors={monitors} notice={notice} admin={isAdmin(user.email)} />;
 }
 
 function DashboardSkeleton() {

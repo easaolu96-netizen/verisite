@@ -5,7 +5,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { isAdmin } from "@/lib/admin";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { cancelSubscription, paystackConfigured } from "@/lib/paystack/client";
-import { PRO_PRICE_MAX_NAIRA, PRO_PRICE_MIN_NAIRA, setProPriceKobo } from "@/lib/settings";
+import { PRO_BOUNDS, setProSettings } from "@/lib/settings";
 
 export type AdminActionState = { error: string | null; done?: string };
 
@@ -70,22 +70,36 @@ export async function deleteUser(userId: string): Promise<AdminActionState> {
   return { error: null, done: `${email} deleted.` };
 }
 
-/** The owner sets Pro's price, in whole naira. New checkouts use it at once; payments already started keep theirs. */
-export async function setProPrice(_prev: AdminActionState, formData: FormData): Promise<AdminActionState> {
+/**
+ * The owner sets the Pro plan: price (whole naira), how many days one payment lasts, scans a day.
+ * New checkouts use the new price and days at once; payments already started keep theirs.
+ * The scan limit changes for everyone on Pro straight away.
+ */
+export async function setProPlan(_prev: AdminActionState, formData: FormData): Promise<AdminActionState> {
   const me = await getCurrentUser().catch(() => null);
   if (!me || !isAdmin(me.email)) return { error: "Only the owner can do this." };
 
-  const raw = String(formData.get("naira") ?? "").replace(/[₦,\s]/g, "");
-  const naira = Number(raw);
-  if (!/^\d+$/.test(raw) || naira < PRO_PRICE_MIN_NAIRA || naira > PRO_PRICE_MAX_NAIRA) {
-    return { error: `Enter a whole naira amount from ${PRO_PRICE_MIN_NAIRA.toLocaleString("en-NG")} to ${PRO_PRICE_MAX_NAIRA.toLocaleString("en-NG")}.` };
-  }
+  // Whole numbers only. "15,000" and "₦15000" are fine; anything else is refused, not guessed.
+  const num = (name: string) => {
+    const raw = String(formData.get(name) ?? "").replace(/[₦,\s]/g, "");
+    return /^\d+$/.test(raw) ? Number(raw) : NaN;
+  };
+  const priceNaira = num("naira");
+  const days = num("days");
+  const scansPerDay = num("scans");
+  const inRange = (v: number, b: { min: number; max: number }) => Number.isInteger(v) && v >= b.min && v <= b.max;
+  const fmt = (v: number) => v.toLocaleString("en-NG");
+  const { priceNaira: P, days: D, scansPerDay: S } = PRO_BOUNDS;
+  if (!inRange(priceNaira, P)) return { error: `Price: a whole naira amount from ${fmt(P.min)} to ${fmt(P.max)}.` };
+  if (!inRange(days, D)) return { error: `Days: a whole number from ${D.min} to ${D.max}.` };
+  if (!inRange(scansPerDay, S)) return { error: `Scans a day: a whole number from ${S.min} to ${fmt(S.max)}.` };
+
   try {
-    await setProPriceKobo(naira * 100);
+    await setProSettings({ priceKobo: priceNaira * 100, days, scansPerDay });
   } catch (err) {
-    console.error("[admin] set pro price", err);
-    return { error: "Couldn't save the price. Check that migration 0010 has been run in Supabase." };
+    console.error("[admin] set pro plan", err);
+    return { error: "Couldn't save. Check that migrations 0010 and 0011 have been run in Supabase." };
   }
   refresh();
-  return { error: null, done: `Pro is now ₦${naira.toLocaleString("en-NG")}.` };
+  return { error: null, done: `Saved: ₦${fmt(priceNaira)} for ${days} day${days === 1 ? "" : "s"}, ${fmt(scansPerDay)} scans a day.` };
 }

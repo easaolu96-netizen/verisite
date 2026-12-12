@@ -2,7 +2,7 @@ import "server-only";
 import { supabaseAdmin } from "./supabase/admin";
 import { scanLimitFor, windowStart, type LimitWindow, type ScanAccess } from "./scan-limits";
 
-export { FREE_SCANS_PER_MONTH, PRO_SCANS_PER_HOUR, scanLimitFor, windowStart } from "./scan-limits";
+export { FREE_SCANS_PER_MONTH, scanLimitFor, windowStart } from "./scan-limits";
 export type { ScanAccess } from "./scan-limits";
 
 export interface RateLimitResult {
@@ -23,8 +23,8 @@ export function currentWindowStart(now = new Date()): string {
  * The increment happens in one SQL statement (increment_rate_limit in migration 0001),
  * so two scans at the same moment can't both slip under the limit.
  */
-export async function consumeScanQuota(opts: { ip: string; userId?: string | null; access: ScanAccess }): Promise<RateLimitResult> {
-  const rule = scanLimitFor(opts.access);
+export async function consumeScanQuota(opts: { ip: string; userId?: string | null; access: ScanAccess; proScansPerDay: number }): Promise<RateLimitResult> {
+  const rule = scanLimitFor(opts.access, opts.proScansPerDay);
   if (!rule) return { allowed: true, limit: null, used: 0, per: null };
 
   // Pro is counted per account. The free allowance is counted per IP address as well as per

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { verifyPaystackSignature } from "@/lib/paystack/signature";
 import { handlePaystackEvent, type PaystackEvent } from "@/lib/paystack/webhook";
 import { supabasePaymentStore } from "@/lib/paystack/store";
-import { PRO_DAYS } from "@/lib/pro";
+import { getProSettings } from "@/lib/settings";
 
 /**
  * POST /api/paystack/webhook
@@ -25,7 +25,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const outcome = await handlePaystackEvent(event, supabasePaymentStore, PRO_DAYS);
+    const outcome = await handlePaystackEvent(event, supabasePaymentStore, (await getProSettings()).days);
     // unknown_payment is normal: other apps on the same Paystack business get their own events here too.
     if (outcome === "amount_mismatch") {
       console.warn(`[paystack] ${event.event}: ${outcome}`, String((event.data as { reference?: unknown })?.reference ?? ""));

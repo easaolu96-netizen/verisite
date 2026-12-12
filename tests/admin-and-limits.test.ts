@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { FREE_SCANS_PER_MONTH, PRO_SCANS_PER_HOUR, limitReachedMessage, scanLimitFor, secondsUntilReset, windowStart } from "@/lib/scan-limits";
+import { DEFAULT_PRO_SCANS_PER_DAY, FREE_SCANS_PER_MONTH, limitReachedMessage, scanLimitFor, secondsUntilReset, windowStart } from "@/lib/scan-limits";
 import { isAdmin } from "@/lib/admin";
 import { countByFilter, filterUsers, mergeAdminUsers, type ProfileRow } from "@/lib/admin-users";
 
@@ -21,29 +21,33 @@ describe("scan limits", () => {
     expect(FREE_SCANS_PER_MONTH).toBe(1);
   });
 
-  it("gives Pro an hourly allowance", () => {
-    expect(scanLimitFor("pro")).toEqual({ limit: PRO_SCANS_PER_HOUR, per: "hour" });
-    expect(PRO_SCANS_PER_HOUR).toBe(15);
+  it("gives Pro the daily allowance the owner sets", () => {
+    expect(scanLimitFor("pro", 80)).toEqual({ limit: 80, per: "day" });
+    expect(scanLimitFor("pro")).toEqual({ limit: DEFAULT_PRO_SCANS_PER_DAY, per: "day" });
   });
 
   it("puts no limit on the owner", () => {
     expect(scanLimitFor("admin")).toBeNull();
   });
 
-  it("counts free scans per UTC calendar month and Pro scans per hour", () => {
+  it("counts free scans per UTC calendar month and Pro scans per UTC day", () => {
     const now = new Date("2026-12-10T15:42:10Z");
     expect(windowStart("month", now)).toBe("2026-12-01T00:00:00.000Z");
+    expect(windowStart("day", now)).toBe("2026-12-10T00:00:00.000Z");
     expect(windowStart("hour", now)).toBe("2026-12-10T15:00:00.000Z");
   });
 
   it("says when the limit resets, across the year end too", () => {
     expect(secondsUntilReset("month", new Date("2026-12-31T23:59:00Z"))).toBe(60);
     expect(secondsUntilReset("hour", new Date("2026-12-10T15:59:30Z"))).toBe(30);
+    expect(secondsUntilReset("day", new Date("2026-12-31T23:59:30Z"))).toBe(30);
   });
 
   it("tells free users how to get more", () => {
     expect(limitReachedMessage("free")).toContain("Go Pro");
     expect(limitReachedMessage("free")).toContain("this month");
+    expect(limitReachedMessage("free", 80)).toContain("80 scans a day");
+    expect(limitReachedMessage("pro", 80)).toContain("all 80 scans for today");
     expect(limitReachedMessage("pro")).not.toContain("Go Pro");
   });
 });

@@ -1,5 +1,5 @@
-/** Pro is a one-time payment that lasts this many days. Paying again adds the same again. */
-export const PRO_DAYS = 30;
+/** How long one Pro payment lasts until the owner sets it in /admin (settings.ts). Paying again adds the same again. */
+export const DEFAULT_PRO_DAYS = 30;
 
 /**
  * The plan an account really has right now. The hourly cleanup also moves expired accounts back

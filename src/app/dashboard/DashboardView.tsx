@@ -11,7 +11,7 @@ import { Icon } from "@/components/ui/Icon";
 import { logOut } from "../login/actions";
 import { RescanButton } from "./RescanButton";
 
-import { FREE_SCANS_PER_MONTH, PRO_SCANS_PER_HOUR } from "@/lib/scan-limits";
+import { FREE_SCANS_PER_MONTH } from "@/lib/scan-limits";
 
 const PLAN_LABEL: Record<Plan, string> = { free: "Free plan", pro: "Pro plan" };
 
@@ -28,6 +28,7 @@ function hostOf(url: string) {
 export function DashboardView({
   email,
   billing,
+  pro,
   scans,
   monitors,
   notice,
@@ -37,6 +38,8 @@ export function DashboardView({
   admin?: boolean;
   email: string;
   billing: Billing;
+  /** Pro's days and daily scans, as the owner set them in /admin. */
+  pro: { days: number; scansPerDay: number };
   scans: ScanSummary[];
   monitors: MonitorSummary[];
   notice?: React.ReactNode;
@@ -60,9 +63,9 @@ export function DashboardView({
         <div className="flex shrink-0 flex-wrap gap-2">
           {admin && <ButtonLink href="/admin" variant="secondary">Admin</ButtonLink>}
           {!admin && (
-            // Pro doesn't renew by itself. Paying again adds 30 days to whatever is left.
+            // Pro doesn't renew by itself. Paying again adds its days to whatever is left.
             <ButtonLink href="/pricing" variant="secondary">
-              {plan === "pro" ? "Add 30 days" : "Go Pro"}
+              {plan === "pro" ? `Add ${pro.days} day${pro.days === 1 ? "" : "s"}` : "Go Pro"}
             </ButtonLink>
           )}
           <form action={logOut}>
@@ -108,7 +111,7 @@ export function DashboardView({
       )}
 
       <p className="text-small text-text-muted">
-        {admin ? "No scan limit." : plan === "pro" ? `${PRO_SCANS_PER_HOUR} scans an hour.` : `${FREE_SCANS_PER_MONTH} free scan a month.`}
+        {admin ? "No scan limit." : plan === "pro" ? `${pro.scansPerDay} scans a day.` : `${FREE_SCANS_PER_MONTH} free scan a month.`}
       </p>
     </>
   );

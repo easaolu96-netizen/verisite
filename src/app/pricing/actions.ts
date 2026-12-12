@@ -5,14 +5,14 @@ import { getCurrentUser } from "@/lib/auth";
 import { isAdmin } from "@/lib/admin";
 import { paystackConfigured } from "@/lib/paystack/client";
 import { createCheckout } from "@/lib/paystack/checkout";
-import { getProPriceKobo } from "@/lib/settings";
+import { getProSettings } from "@/lib/settings";
 import { SITE_URL } from "@/lib/site";
 import { TOO_MANY, overLimit } from "@/lib/attempts";
 
 export type BuyProState = { error: string | null };
 
 /**
- * One payment for 30 days of Pro. Buying again while Pro is still on adds 30 more days, so
+ * One payment for a set number of days of Pro. Buying again while Pro is still on adds them on top, so
  * there's nothing to block: no subscription, nothing renews by itself.
  */
 export async function buyPro(): Promise<BuyProState> {
@@ -30,11 +30,13 @@ export async function buyPro(): Promise<BuyProState> {
   // redirect() works by throwing, so it stays outside the try block.
   let checkoutUrl: string;
   try {
+    // The owner can change the price and days in /admin; use them as they are at the moment of buying.
+    const pro = await getProSettings();
     checkoutUrl = await createCheckout({
       type: "pro",
       email: user.email,
-      // The owner can change the price in /admin; read it now, at the moment of buying.
-      priceKobo: await getProPriceKobo(),
+      priceKobo: pro.priceKobo,
+      proDays: pro.days,
       callbackUrl: `${SITE_URL}/dashboard`,
       userId: user.id,
     });

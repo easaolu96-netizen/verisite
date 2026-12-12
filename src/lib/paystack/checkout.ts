@@ -29,6 +29,8 @@ export async function createCheckout(input: {
   callbackUrl: string;
   userId: string | null;
   scanId?: string;
+  /** Pro only: the days this payment buys, saved so a later change in /admin can't alter it. */
+  proDays?: number;
 }): Promise<string> {
   const reference = `vs_${input.type === "report" ? "r" : "p"}_${randomUUID().replace(/-/g, "")}`;
   const amount = withPaystackFee(input.priceKobo, "NGN");
@@ -41,6 +43,7 @@ export async function createCheckout(input: {
     currency: "NGN",
     type: input.type,
     plan: input.type === "pro" ? "pro" : null,
+    pro_days: input.type === "pro" ? (input.proDays ?? null) : null,
     email: input.email,
     status: "pending",
   });

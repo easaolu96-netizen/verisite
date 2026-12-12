@@ -6,6 +6,7 @@ import { saveScan } from "@/lib/scans";
 import { getViewer, recordActivity } from "@/lib/viewer";
 import { limitReachedMessage, secondsUntilReset } from "@/lib/scan-limits";
 import { TURNSTILE_FAILED, verifyTurnstile } from "@/lib/turnstile";
+import { getProSettings } from "@/lib/settings";
 
 export const maxDuration = 60;
 
@@ -50,10 +51,12 @@ export async function POST(request: Request) {
   }
 
   try {
-    const quota = await consumeScanQuota({ ip, userId, access: viewer.access });
+    // Pro's daily scans are set by the owner in /admin.
+    const { scansPerDay } = await getProSettings();
+    const quota = await consumeScanQuota({ ip, userId, access: viewer.access, proScansPerDay: scansPerDay });
     if (!quota.allowed) {
       return NextResponse.json(
-        { error: limitReachedMessage(viewer.access) },
+        { error: limitReachedMessage(viewer.access, scansPerDay) },
         { status: 429, headers: { "Retry-After": String(secondsUntilReset(quota.per ?? "hour")) } },
       );
     }

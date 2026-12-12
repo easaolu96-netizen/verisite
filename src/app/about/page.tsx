@@ -3,7 +3,7 @@ import { pageMeta } from "@/lib/page-meta";
 import { CONTACT_EMAIL } from "@/lib/site";
 import { scannerUserAgent } from "@/lib/scanner/safe-fetch";
 import { MAX_JS_FILES } from "@/lib/scanner/run-scan";
-import { FREE_SCANS_PER_MONTH, PRO_SCANS_PER_HOUR } from "@/lib/scan-limits";
+import { FREE_SCANS_PER_MONTH } from "@/lib/scan-limits";
 import { FREE_REPORT_HOURS, KEPT_REPORT_DAYS } from "@/lib/retention";
 import { Icon } from "@/components/ui/Icon";
 
@@ -19,7 +19,7 @@ const NEVER = ["Log in or fill forms", "Touch your database", "Send attacks", "S
 
 export default function AboutPage() {
   const facts: [string, React.ReactNode][] = [
-    ["Limits", `${FREE_SCANS_PER_MONTH} free scan a month with a free account, ${PRO_SCANS_PER_HOUR} an hour on Pro.`],
+    ["Limits", `${FREE_SCANS_PER_MONTH} free scan a month with a free account. Pro's daily scans are on the Pricing page.`],
     ["Reports", `Private link, never indexed. Free: kept ${FREE_REPORT_HOURS} hours. Paid and Pro: ${KEPT_REPORT_DAYS} days.`],
     ["Accounts", "We keep your email, last login and last IP to stop abuse."],
     [
