@@ -52,7 +52,7 @@ Set these in Netlify (Site configuration > Environment variables). **Secret** me
 | `ALERT_FROM_EMAIL` | `Verisite <alerts@kashdigit.com>` (domain verified in Resend) | no |
 | `CRON_SECRET` | A random string, 16+ characters | **yes** |
 | `MONITOR_BATCH` | `2` | no |
-| `ADMIN_EMAILS` | `your-email@example.com` (owner: /admin, no limits, everything free) | no |
+| `ADMIN_EMAILS` | Your own email (owner: /admin, no limits, everything free) | no |
 | `SCAN_OPT_OUT_DOMAINS` | Domains whose owners asked not to be scanned (comma-separated) | no |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Cloudflare Turnstile site key (section 8) | no |
 | `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile secret key | **yes** |
