@@ -20,6 +20,23 @@ they are - only *where the website runs* changes.
 3. If your hosting company has its **own** firewall panel (separate from Windows), note that
    you'll need 80 and 443 open there too - likely already true if another site is already live.
 
+## If winget isn't on this server
+
+Some Windows Server images don't have `winget` at all (it normally comes bundled with the
+Microsoft Store, which Server editions often lack). `install.ps1` detects this per-package and
+tells you exactly what to do; for Node.js and Git specifically, this one-liner does it without
+needing a browser:
+
+```powershell
+cd C:\Verisite\deploy\windows-server
+& .\install-prereqs.ps1
+```
+
+It downloads Node.js straight from `nodejs.org` (checking its official SHA256 checksum before
+installing) and Git straight from its official GitHub releases (the same place git-scm.com's
+own download button points to), installs both silently, and tells you to open a new PowerShell
+window afterward (so it picks up the updated PATH) and run `install.ps1` again.
+
 ## Sharing this server's existing Caddy
 
 This server already runs Caddy for another site (`scout.promwrite.com`, via the Scheduled Task
