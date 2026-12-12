@@ -56,7 +56,7 @@ export function plansFor(pro: { priceNaira: number; days: number; scansPerDay: n
         `${pro.scansPerDay} scans a day`,
         "Weekly rescans",
         "Email alerts",
-        `Kept ${KEPT_REPORT_DAYS} days`,
+        `Kept ${pro.days} day${pro.days === 1 ? "" : "s"}`,
       ],
     },
   ];

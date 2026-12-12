@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getScan } from "@/lib/scans";
 import { getViewer } from "@/lib/viewer";
-import { deletesAt } from "@/lib/retention";
+import { deletesAt, KEPT_REPORT_DAYS } from "@/lib/retention";
+import { getProSettings } from "@/lib/settings";
 import { reportForViewer } from "@/lib/report-access";
 import { SITE_URL } from "@/lib/site";
 import { paystackConfigured } from "@/lib/paystack/client";
@@ -30,11 +31,18 @@ export default async function ReportPage({ params, searchParams }: PageProps<"/r
   const unlocked = scan.isUnlocked || viewer.access === "pro" || viewer.access === "admin";
   const { report, access } = reportForViewer(scan, unlocked);
 
-  // When the hourly cleanup will delete this report. Paid-for, Pro and owner reports are kept
-  // longer. Another account's report: we don't know their plan here, so say nothing.
+  // When the hourly cleanup will delete this report. A one-off paid unlock is kept
+  // KEPT_REPORT_DAYS; a Pro or owner account's own report is kept however many days the owner
+  // set in /admin for Pro (so this always matches the cleanup and the Pricing page). Another
+  // account's report: we don't know their plan here, so say nothing.
   const own = scan.userId !== null && scan.userId === user?.id;
-  const kept = scan.isUnlocked || (own && (viewer.access === "pro" || viewer.access === "admin"));
-  const deletion = kept || own || scan.userId === null ? deletesAt(scan.createdAt, kept) : null;
+  const ownIsProOrAdmin = own && (viewer.access === "pro" || viewer.access === "admin");
+  let keptDays: false | number = scan.isUnlocked ? KEPT_REPORT_DAYS : false;
+  if (ownIsProOrAdmin) {
+    const proDays = (await getProSettings()).days;
+    keptDays = keptDays === false ? proDays : Math.max(keptDays, proDays);
+  }
+  const deletion = keptDays !== false || own || scan.userId === null ? deletesAt(scan.createdAt, keptDays) : null;
 
   // Paystack sends the buyer back with ?reference=... That alone proves nothing, so it only
   // decides which message to show. The webhook is what unlocks the report.
@@ -60,7 +68,7 @@ export default async function ReportPage({ params, searchParams }: PageProps<"/r
     <ReportView
       report={report}
       createdAt={scan.createdAt}
-      deletesAt={deletion ? { at: deletion.toISOString(), kept } : undefined}
+      deletesAt={deletion ? { at: deletion.toISOString(), kept: keptDays !== false } : undefined}
       access={access}
       reportUrl={`${SITE_URL}/report/${scan.id}`}
       scanId={scan.id}
