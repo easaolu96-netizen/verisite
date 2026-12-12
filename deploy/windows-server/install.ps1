@@ -180,7 +180,10 @@ if ($haveCaddy -and -not $sharedCaddy) {
 # weekly-rescan.mts did; only one of the two should ever run against the same site at once.
 Unregister-ScheduledTask -TaskName "VerisiteCron" -Confirm:$false -ErrorAction SilentlyContinue
 $cronAction = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$(Join-Path $PSScriptRoot 'cron-rescan.ps1')`" -InstallDir `"$InstallDir`""
-$cronTrigger = New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Hours 1) -RepetitionDuration ([TimeSpan]::MaxValue)
+# [TimeSpan]::MaxValue looks like "forever" but Task Scheduler's XML schema rejects a duration
+# that large ("out of range"). 10 years repeats hourly for longer than this server will likely
+# run without install.ps1 being rerun anyway, which re-registers this task from scratch.
+$cronTrigger = New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Hours 1) -RepetitionDuration (New-TimeSpan -Days 3650)
 $cronPrincipal = New-ScheduledTaskPrincipal -UserId "SYSTEM" -LogonType ServiceAccount -RunLevel Highest
 Register-ScheduledTask -TaskName "VerisiteCron" -Action $cronAction -Trigger $cronTrigger -Principal $cronPrincipal | Out-Null
 
