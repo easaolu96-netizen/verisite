@@ -177,7 +177,7 @@ export function ReportView({
               <li key={c.id}>
                 <a href={`#${c.id}`} className="flex items-start gap-3 p-4 hover:bg-bg-subtle">
                   <span
-                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold text-bg-page ${c.status === "fail" ? "bg-status-fail" : "bg-status-warn"}`}
+                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold text-on-status ${c.status === "fail" ? "bg-status-fail" : "bg-status-warn"}`}
                   >
                     {i + 1}
                   </span>

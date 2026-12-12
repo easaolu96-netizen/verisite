@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { pageMeta } from "@/lib/page-meta";
 import { CONTACT_EMAIL } from "@/lib/site";
-import { scannerUserAgent } from "@/lib/scanner/safe-fetch";
 import { MAX_JS_FILES } from "@/lib/scanner/run-scan";
 import { FREE_SCANS_PER_MONTH } from "@/lib/scan-limits";
 import { FREE_REPORT_HOURS, KEPT_REPORT_DAYS } from "@/lib/retention";
@@ -55,10 +54,6 @@ export default function AboutPage() {
         ))}
       </dl>
 
-      {/* For site owners who see us in their logs. */}
-      <p className="text-small text-text-muted">
-        Our scanner identifies itself as <code className="break-all font-mono text-mono">{scannerUserAgent()}</code>
-      </p>
     </div>
   );
 }

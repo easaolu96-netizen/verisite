@@ -3,6 +3,9 @@ import { Inter } from "next/font/google";
 import { Navbar, type NavLink } from "@/components/ui/Navbar";
 import { Footer } from "@/components/ui/Footer";
 import { CONTACT_EMAIL } from "@/lib/site";
+import { Suspense } from "react";
+import { MobileTabBar } from "@/components/ui/MobileTabBar";
+import { THEME_SCRIPT } from "@/components/ThemeToggle";
 import "./globals.css";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
@@ -24,8 +27,10 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "Verisite", statusBarStyle: "default" },
 };
 
-// The browser bar on phones matches the page. Hex because browsers read it raw (globals.css --color-bg-page).
-export const viewport: Viewport = { themeColor: "#ffffff" };
+// The browser bar on phones matches the page; the theme script updates it when someone picks a mode.
+// Hex because browsers read it raw (globals.css --color-bg-page). viewport-fit lets the tab bar
+// sit above the iPhone home indicator.
+export const viewport: Viewport = { themeColor: "#ffffff", viewportFit: "cover" };
 
 // "Log in" becomes "Your scans" in the browser once the server confirms a login (Navbar).
 const NAV_LINKS: NavLink[] = [
@@ -38,11 +43,20 @@ const NAV_ACTION: NavLink = { href: "/#scan", label: "Scan your app" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={inter.variable}>
-      <body className="flex min-h-dvh flex-col antialiased">
+    // suppressHydrationWarning: the theme script sets data-theme before React loads, on purpose.
+    <html lang="en" className={inter.variable} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
+      {/* On phones the bottom tab bar is fixed, so leave room for it (and the home indicator). */}
+      <body className="flex min-h-dvh flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] antialiased sm:pb-0">
         <Navbar links={NAV_LINKS} action={NAV_ACTION} />
         <main className="flex-1">{children}</main>
         <Footer contactEmail={CONTACT_EMAIL} />
+        {/* Reads the current page to highlight its tab, so it needs its own Suspense boundary. */}
+        <Suspense fallback={null}>
+          <MobileTabBar />
+        </Suspense>
       </body>
     </html>
   );

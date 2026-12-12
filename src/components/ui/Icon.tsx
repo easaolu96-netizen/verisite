@@ -41,6 +41,37 @@ const PATHS = {
       <path d="M6.6 3.7A6.4 6.4 0 0 1 8 3.5c4 0 6.5 4.5 6.5 4.5a11 11 0 0 1-1.9 2.4M4.2 4.9C2.5 6.1 1.5 8 1.5 8S4 12.5 8 12.5c1.2 0 2.3-.4 3.2-1M6.6 6.6a2 2 0 0 0 2.8 2.8M2 2l12 12" />
     </g>
   ),
+  // Bottom tab bar on phones.
+  scan: (
+    <g strokeWidth={1.6}>
+      <circle cx="7" cy="7" r="4.5" />
+      <path d="M10.5 10.5L14 14" />
+    </g>
+  ),
+  report: (
+    <g strokeWidth={1.5}>
+      <path d="M4 1.8h5.5L12.5 5v9.2H4z" />
+      <path d="M9.5 1.8V5h3M6 8.2h4.5M6 10.8h4.5" />
+    </g>
+  ),
+  tag: (
+    <g strokeWidth={1.5}>
+      <path d="M2 8.6V2.5h6.1L14 8.4 8.4 14z" />
+      <circle cx="5.2" cy="5.7" r="1" />
+    </g>
+  ),
+  about: (
+    <g strokeWidth={1.5}>
+      <circle cx="8" cy="8" r="6.2" />
+      <path d="M8 7.2v4M8 4.8v.2" />
+    </g>
+  ),
+  user: (
+    <g strokeWidth={1.5}>
+      <circle cx="8" cy="5.5" r="3" />
+      <path d="M2.5 14.2c.7-2.7 2.9-4.2 5.5-4.2s4.8 1.5 5.5 4.2" />
+    </g>
+  ),
   mail: (
     <g strokeWidth={1.6}>
       <rect x="2" y="3.5" width="12" height="9" rx="1.5" />

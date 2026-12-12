@@ -39,13 +39,6 @@ export default async function HomePage() {
               Paste your app link. Get an SEO and security score with fixes in 15 seconds.
             </p>
             <ScanForm />
-            <p className="flex flex-wrap gap-x-3 gap-y-1 text-small text-text-muted">
-              <span>Free account</span>
-              <span aria-hidden="true">·</span>
-              <span>1 scan a month</span>
-              <span aria-hidden="true">·</span>
-              <span>Lovable, Bolt, Replit, v0</span>
-            </p>
           </div>
 
           {/* A real scan of the demo app, so the preview always matches what the scanner says. */}

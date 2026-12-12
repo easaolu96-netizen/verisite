@@ -20,7 +20,7 @@ const isInstalled = () =>
  * iPhone and iPad have no prompt, so it shows the two taps instead. Hidden once installed, or
  * where installing isn't possible. Also registers the service worker that makes installing possible.
  */
-export function InstallButton({ className = "", onDone }: { className?: string; onDone?: () => void }) {
+export function InstallButton({ className = "", compact = false, onDone }: { className?: string; compact?: boolean; onDone?: () => void }) {
   const [mode, setMode] = useState<Mode>("hidden");
   const [event, setEvent] = useState<InstallPromptEvent | null>(null);
   const [showIosHelp, setShowIosHelp] = useState(false);
@@ -65,12 +65,14 @@ export function InstallButton({ className = "", onDone }: { className?: string; 
 
   return (
     <div className="relative">
-      <button type="button" onClick={install} aria-expanded={mode === "ios" ? showIosHelp : undefined} className={`${buttonClasses({ variant: "ghost" })} ${className}`}>
+      <button type="button" onClick={install} aria-expanded={mode === "ios" ? showIosHelp : undefined} aria-label={compact ? "Install app" : undefined}
+        className={`${buttonClasses({ variant: "ghost", className: compact ? "h-10 px-3" : "" })} ${className}`}
+      >
         <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <rect x="4" y="1.5" width="8" height="13" rx="1.5" />
           <path d="M8 5v5M6 8l2 2 2-2" />
         </svg>
-        Install app
+        {compact ? <span className="text-small">Install</span> : "Install app"}
       </button>
       {showIosHelp && (
         <p role="status" className="absolute right-0 top-full z-10 mt-2 w-64 rounded-md border border-border-default bg-bg-page p-3 text-small text-text-primary shadow-card">

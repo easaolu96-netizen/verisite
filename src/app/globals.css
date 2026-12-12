@@ -26,6 +26,9 @@
   --color-whatsapp-default: #25d366;
   --color-whatsapp-hover: #1ebe5a;
   --color-whatsapp-text: #0b3d1f;
+  /* Text on filled colour: white on the blue button, and on red/amber number badges. */
+  --color-on-accent: #ffffff;
+  --color-on-status: #ffffff;
 
   --radius-sm: 6px;
   --radius-md: 10px;
@@ -61,6 +64,34 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  color-scheme: light;
+}
+
+/*
+ * Dark mode. The same token names with dark values, so every component switches without
+ * changes. Set by data-theme on <html>: the script in layout.tsx picks the saved choice, or the
+ * phone/computer setting when nothing is saved, before the page paints (no white flash).
+ * Contrast: body text >= 12:1, secondary >= 7:1, links and status colours >= 4.5:1 on the page.
+ */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-text-primary: #ededeb;
+  --color-text-secondary: #a9a9a4;
+  --color-text-muted: #7c7c76;
+  --color-bg-page: #0e0e10;
+  --color-bg-subtle: #18181b;
+  --color-border-default: #2a2a2e;
+  --color-accent-default: #6b93ff;
+  --color-accent-hover: #8aaaff;
+  --color-status-pass: #4ade80;
+  --color-status-pass-bg: #0f2a1a;
+  --color-status-warn: #fbbf24;
+  --color-status-warn-bg: #2b2009;
+  --color-status-fail: #f87171;
+  --color-status-fail-bg: #2e1314;
+  --color-on-accent: #0e0e10;
+  --color-on-status: #0e0e10;
+  --shadow-card: 0 1px 3px rgb(0 0 0 / 0.5), 0 4px 16px -2px rgb(0 0 0 / 0.4);
 }
 
 body {
