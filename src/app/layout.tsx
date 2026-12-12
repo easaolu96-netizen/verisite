@@ -22,7 +22,9 @@ export const metadata: Metadata = {
   description:
     "Paste a link to your Lovable, Bolt, Replit, Base44 or v0 app. See what Google and attackers can see, in plain English, with steps to fix each problem.",
   applicationName: "Verisite",
-  icons: { apple: "/icons/192" },
+  // Explicit icons here replace Next.js's own icon.svg/apple-icon detection, so icon.svg
+  // (the Verisite mark, also used as the home-screen icon by /icons/*) is named here too.
+  icons: { icon: "/icon.svg", apple: "/icons/192" },
   // Installed on a phone's home screen it opens like an app (manifest.ts sets the rest).
   appleWebApp: { capable: true, title: "Verisite", statusBarStyle: "default" },
 };
