@@ -1,6 +1,7 @@
 "use client";
 
 import { useLoggedIn } from "@/lib/use-logged-in";
+import { InstallButton } from "@/components/InstallButton";
 import { useState } from "react";
 import Link from "next/link";
 import { Logo } from "./Logo";
@@ -32,6 +33,7 @@ export function Navbar({ links: allLinks, action }: { links: NavLink[]; action?:
               {l.label}
             </ButtonLink>
           ))}
+          <InstallButton />
           {action && (
             <ButtonLink href={action.href} variant="secondary">
               {action.label}
@@ -58,6 +60,7 @@ export function Navbar({ links: allLinks, action }: { links: NavLink[]; action?:
               {l.label}
             </Link>
           ))}
+          <InstallButton className="w-full justify-start px-4" onDone={close} />
           {action && (
             <Link href={action.href} onClick={close} className={buttonClasses({ variant: "secondary", size: "lg", className: "w-full" })}>
               {action.label}

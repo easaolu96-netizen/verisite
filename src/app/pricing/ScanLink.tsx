@@ -8,7 +8,7 @@ import { useLoggedIn } from "@/lib/use-logged-in";
  * "Scan free" for people with an account; "Sign up free" straight to sign-up for everyone else,
  * since scanning needs an account. After signing up they land on the scan box.
  */
-export function ScanLink({ label }: { label: string }) {
+export function ScanLink({ label, signUpLabel = "Sign up free" }: { label: string; signUpLabel?: string }) {
   const loggedIn = useLoggedIn();
   // Until the server answers, assume no account: scanning needs one.
   const signUp = !loggedIn;
@@ -19,7 +19,7 @@ export function ScanLink({ label }: { label: string }) {
       onClick={signUp ? () => (document.cookie = "verisite_next=/; path=/auth; max-age=3600; samesite=lax") : undefined}
       className={buttonClasses({ variant: "secondary", size: "lg" })}
     >
-      {signUp ? "Sign up free" : label}
+      {signUp ? signUpLabel : label}
     </Link>
   );
 }

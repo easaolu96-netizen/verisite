@@ -1,7 +1,7 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import { Navbar, type NavLink } from "@/components/ui/Navbar";
-import { Footer, type FooterColumn } from "@/components/ui/Footer";
+import { Footer } from "@/components/ui/Footer";
 import { CONTACT_EMAIL } from "@/lib/site";
 import "./globals.css";
 
@@ -18,9 +18,16 @@ export const metadata: Metadata = {
   },
   description:
     "Paste a link to your Lovable, Bolt, Replit, Base44 or v0 app. See what Google and attackers can see, in plain English, with steps to fix each problem.",
+  applicationName: "Verisite",
+  icons: { apple: "/icons/192" },
+  // Installed on a phone's home screen it opens like an app (manifest.ts sets the rest).
+  appleWebApp: { capable: true, title: "Verisite", statusBarStyle: "default" },
 };
 
-// "Log in" stays static: the proxy sends people who are already logged in straight to /dashboard.
+// The browser bar on phones matches the page. Hex because browsers read it raw (globals.css --color-bg-page).
+export const viewport: Viewport = { themeColor: "#ffffff" };
+
+// "Log in" becomes "Your scans" in the browser once the server confirms a login (Navbar).
 const NAV_LINKS: NavLink[] = [
   { href: "/sample-report", label: "Sample report" },
   { href: "/pricing", label: "Pricing" },
@@ -28,18 +35,6 @@ const NAV_LINKS: NavLink[] = [
   { href: "/login", label: "Log in" },
 ];
 const NAV_ACTION: NavLink = { href: "/#scan", label: "Scan your app" };
-const FOOTER_COLUMNS: FooterColumn[] = [
-  {
-    title: "Verisite",
-    links: [
-      { href: "/#scan", label: "Scan your app" },
-      { href: "/sample-report", label: "Sample report" },
-      { href: "/pricing", label: "Pricing" },
-      { href: "/about", label: "About" },
-      { href: "/dashboard", label: "Your scans" },
-    ],
-  },
-];
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
@@ -47,7 +42,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-dvh flex-col antialiased">
         <Navbar links={NAV_LINKS} action={NAV_ACTION} />
         <main className="flex-1">{children}</main>
-        <Footer columns={FOOTER_COLUMNS} contactEmail={CONTACT_EMAIL} />
+        <Footer contactEmail={CONTACT_EMAIL} />
       </body>
     </html>
   );

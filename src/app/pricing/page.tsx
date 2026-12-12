@@ -60,7 +60,7 @@ function PlanCards({ proNaira }: { proNaira: number | null }) {
               <ScanLink label="Scan free" />
             ) : plan.id === "report" && payments ? (
               // A report is unlocked from the report itself, so this starts with a scan.
-              <ScanLink label="Scan, then unlock" />
+              <ScanLink label="Scan, then unlock" signUpLabel="Sign up, then unlock" />
             ) : plan.id === "pro" && payments ? (
               <BuyProButton label="Go Pro" primary />
             ) : (

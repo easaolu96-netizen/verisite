@@ -169,6 +169,9 @@ export function ReportView({
       {topProblems.length > 0 ? (
         <section className="pt-4">
           <h2 className="text-h2 font-semibold text-text-primary lg:text-h1">Fix these first</h2>
+          {unlocked && (
+            <p className="mt-1 text-small text-text-secondary">Each problem has a fix prompt: copy it into Lovable, Bolt or Cursor.</p>
+          )}
           <ol className="mt-3 divide-y divide-border-default overflow-hidden rounded-md border border-border-default">
             {topProblems.map((c, i) => (
               <li key={c.id}>
@@ -241,7 +244,7 @@ export function ReportView({
                     fixPrompt: unlocked && isProblem(check) && check.fix.length > 0 ? buildFixPrompt(check, report) : undefined,
                   };
                   return criticalIds.has(check.id) ? (
-                    <CheckItem key={check.id} check={check} fixCoveredAbove coveredNote="The steps are in the red box at the top." {...extras} />
+                    <CheckItem key={check.id} check={check} fixCoveredAbove coveredNote="Steps are in the red box at the top." {...extras} />
                   ) : (
                     <CheckItem key={check.id} check={check} fixCoveredAbove={!!headerFix?.ids.has(check.id)} {...extras} />
                   );

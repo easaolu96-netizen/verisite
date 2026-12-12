@@ -14,7 +14,6 @@ const CHECKS: { title: string; items: string[] }[] = [
   { title: "Security", items: ["Leaked API keys", "Supabase secret key", "Exposed .env and .git", "HTTPS", "Security headers"] },
 ];
 
-const NEVER = ["Never logs in or fills forms", "Never touches your database", "Never stores a full key"];
 
 export const metadata: Metadata = pageMeta({
   description:
@@ -93,26 +92,17 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* One dark band, used once, so the safety promise stands apart from the rest of the page. */}
+      {/* The full list of what we read and never do lives on /about; here it's one promise. */}
       <section className="bg-text-primary text-bg-page">
-        <div className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-12 md:flex-row md:items-center md:justify-between lg:py-16">
+        <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-12 sm:flex-row sm:items-center sm:justify-between lg:py-16">
           <div>
             <h2 className="text-h1 font-semibold">Read-only. Always.</h2>
-            <p className="mt-2 text-small opacity-70">
-              We see only what any visitor can.{" "}
-              <Link href="/about" className="underline hover:opacity-100">
-                How it works
-              </Link>
-            </p>
+            <p className="mt-2 max-w-md text-body opacity-80">We see only what any visitor sees. No logins, no forms, no database access.</p>
           </div>
-          <ul className="flex flex-col gap-3 md:items-end">
-            {NEVER.map((item) => (
-              <li key={item} className="flex items-center gap-2 text-body">
-                <Icon name="check" className="h-4 w-4 shrink-0" />
-                {item}
-              </li>
-            ))}
-          </ul>
+          <Link href="/about" className="inline-flex items-center gap-1 text-body font-semibold underline-offset-4 hover:underline">
+            How it works
+            <Icon name="arrow" className="h-4 w-4" />
+          </Link>
         </div>
       </section>
     </>

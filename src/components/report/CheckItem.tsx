@@ -64,7 +64,7 @@ export function CombinedFix({ title, intro, steps }: { title: string; intro: str
 export function CheckItem({
   check,
   fixCoveredAbove = false,
-  coveredNote = "Covered by the combined fix above.",
+  coveredNote = "Fixed by the change above.",
   whatsappHref,
   fixPrompt,
 }: {
@@ -107,15 +107,15 @@ export function CheckItem({
       )}
 
       {check.fix.length > 0 && (
-        <HowToFix open={!fixCoveredAbove} label={fixCoveredAbove ? `${coveredNote} Show steps for this one only` : "How to fix"}>
+        <HowToFix open={!fixCoveredAbove} label={fixCoveredAbove ? `${coveredNote} Show steps` : "How to fix"}>
           <FixSteps steps={check.fix} />
         </HowToFix>
       )}
 
       {fixPrompt && (
-        <div className="mt-1 flex flex-wrap items-center gap-2 border-t border-border-default pt-3">
+        // Where to paste it is said once, at the top of the report, not on every card.
+        <div className="mt-1 border-t border-border-default pt-3">
           <CopyButton text={fixPrompt} label="Copy fix prompt" />
-          <span className="text-xs text-text-secondary">Paste it into Lovable, Bolt or Cursor.</span>
         </div>
       )}
     </CheckRow>
