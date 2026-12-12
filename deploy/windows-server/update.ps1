@@ -2,7 +2,7 @@
  .SYNOPSIS
    Deploys the latest code: pulls, installs packages, rebuilds, restarts the app.
    Run this on the server whenever Verisite's code changes (instead of a GitHub push
-   triggering Netlify automatically — on your own server, you run this by hand, or see
+   triggering Netlify automatically - on your own server, you run this by hand, or see
    README.md 'Auto-deploy on push' for a way to automate it later).
 #>
 param([string]$InstallDir = "C:\Verisite")

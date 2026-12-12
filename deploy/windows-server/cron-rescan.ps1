@@ -1,6 +1,6 @@
 <#
  .SYNOPSIS
-   Calls /api/cron/rescan once. Run hourly by the VerisiteCron Scheduled Task — this replaces
+   Calls /api/cron/rescan once. Run hourly by the VerisiteCron Scheduled Task - this replaces
    Netlify's weekly-rescan.mts scheduled function (same endpoint, same CRON_SECRET).
 #>
 param([string]$InstallDir = "C:\Verisite")

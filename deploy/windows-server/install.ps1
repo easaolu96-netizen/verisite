@@ -5,11 +5,19 @@
 
  .DESCRIPTION
    Run this ONCE, in an elevated (Run as Administrator) PowerShell window, on the server.
-   It installs Node.js and Git via winget (Windows' own package manager — nothing downloaded
-   from anywhere else), clones this repo, builds it, writes a Caddyfile for HTTPS, and
-   registers two Scheduled Tasks that start the app and Caddy when the server boots:
-     - VerisiteApp   runs run-server.ps1, which keeps "next start" running
-     - VerisiteCaddy runs Caddy, which gets the HTTPS certificate and proxies to the app
+   It installs Node.js and Git via winget (Windows' own package manager - nothing downloaded
+   from anywhere else), clones this repo, builds it, and registers Scheduled Tasks that start
+   the app when the server boots and restart it if it ever crashes:
+     - VerisiteApp  runs run-server.ps1, which keeps "next start" running
+     - VerisiteCron runs the hourly cleanup/rescan job
+
+   HTTPS is handled one of two ways, detected automatically:
+     - Ports 80/443 are free: this script also installs Caddy, writes it a Caddyfile from
+       Caddyfile.template, opens the firewall, and registers a VerisiteCaddy task for it.
+     - Ports 80/443 already belong to a Caddy serving something else on this server: this
+       script leaves it alone and tells you to run add-verisite-site.ps1 instead, which adds
+       Verisite to that same Caddy without touching whatever else it's already serving.
+
    It does NOT create .env.local for you: copy your own values there by hand (never type
    secrets into chat). It stops with a clear message if that file is missing.
 
@@ -20,7 +28,7 @@
 param(
   # The domain Caddy gets a certificate for and serves. Must already point at this server's
   # IP address for the certificate step to work (DNS cutover can happen after you've tested
-  # on the server's own IP — see README.md).
+  # on the server's own IP - see README.md).
   [Parameter(Mandatory = $true)][string]$Domain,
   [string]$RepoUrl = "https://github.com/easaolu96-netizen/verisite.git",
   [string]$InstallDir = "C:\Verisite",
@@ -56,18 +64,41 @@ function Ensure-Package([string]$Id, [string]$CommandToCheck) {
   }
 }
 
+function Port-OwnedByCaddy([int]$CheckPort) {
+  $conn = Get-NetTCPConnection -LocalPort $CheckPort -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
+  if (-not $conn) { return $false }
+  $proc = Get-Process -Id $conn.OwningProcess -ErrorAction SilentlyContinue
+  return [bool]($proc -and $proc.ProcessName -eq "caddy")
+}
+
 Require-Admin
 Ensure-Winget
+
+if (Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue) {
+  $owner = Get-Process -Id (Get-NetTCPConnection -LocalPort $Port -State Listen | Select-Object -First 1).OwningProcess -ErrorAction SilentlyContinue
+  throw "Port $Port is already in use (by $($owner.ProcessName), PID $($owner.Id)). Pick a free port with -Port, or stop that process first."
+}
 
 Ensure-Package -Id "OpenJS.NodeJS.LTS" -CommandToCheck "node"
 Ensure-Package -Id "Git.Git" -CommandToCheck "git"
 
-# Caddy is optional: if winget doesn't have it here, the script still sets up the app itself,
-# and README.md explains the one-line fallback (download from caddyserver.com yourself).
+# Does this server already run a Caddy that owns ports 80/443 (serving something else)?
+# If so, we join it later with add-verisite-site.ps1 instead of installing a second Caddy,
+# which would just fail to bind the same ports and could disturb the one already running.
+$sharedCaddy = (Port-OwnedByCaddy 80) -or (Port-OwnedByCaddy 443)
+
 $haveCaddy = $true
-try { Ensure-Package -Id "CaddyServer.Caddy" -CommandToCheck "caddy" } catch {
-  $haveCaddy = $false
-  Write-Warning "Couldn't install Caddy via winget. See README.md 'If winget has no Caddy package'."
+if ($sharedCaddy) {
+  Write-Host "Ports 80/443 already belong to a Caddy on this server (serving something else)." -ForegroundColor Yellow
+  Write-Host "Skipping Caddy install, the firewall rules and the VerisiteCaddy task: you'll add"
+  Write-Host "Verisite to that existing Caddy at the end instead (this script prints the exact command)."
+} else {
+  # Caddy is optional: if winget doesn't have it here, the script still sets up the app itself,
+  # and README.md explains the one-line fallback (download from caddyserver.com yourself).
+  try { Ensure-Package -Id "CaddyServer.Caddy" -CommandToCheck "caddy" } catch {
+    $haveCaddy = $false
+    Write-Warning "Couldn't install Caddy via winget. See README.md 'If winget has no Caddy package'."
+  }
 }
 
 Write-Host "`nGetting the code..." -ForegroundColor Cyan
@@ -100,26 +131,28 @@ try {
   Pop-Location
 }
 
-# --- Caddy config: reverse proxy to the app, HTTPS handled automatically. ---
-if ($haveCaddy) {
+# --- Caddy config: reverse proxy to the app, HTTPS handled automatically. Only when this
+# server doesn't already have a Caddy owning 80/443 - see add-verisite-site.ps1 for that case. ---
+if ($haveCaddy -and -not $sharedCaddy) {
   $caddyDir = "C:\Caddy"
   New-Item -ItemType Directory -Force -Path $caddyDir | Out-Null
   $template = Get-Content (Join-Path $PSScriptRoot "Caddyfile.template") -Raw
   $template.Replace("{{DOMAIN}}", $Domain).Replace("{{PORT}}", $Port) | Set-Content -Encoding utf8 (Join-Path $caddyDir "Caddyfile")
   New-Item -ItemType Directory -Force -Path (Join-Path $caddyDir "logs") | Out-Null
-}
 
-# --- Firewall: open 80 and 443 for everyone (needed for HTTPS and Let's Encrypt). ---
-foreach ($rule in @(
-  @{ Name = "Verisite HTTP"; Port = 80 },
-  @{ Name = "Verisite HTTPS"; Port = 443 }
-)) {
-  if (-not (Get-NetFirewallRule -DisplayName $rule.Name -ErrorAction SilentlyContinue)) {
-    New-NetFirewallRule -DisplayName $rule.Name -Direction Inbound -Protocol TCP -LocalPort $rule.Port -Action Allow | Out-Null
+  # --- Firewall: open 80 and 443 for everyone (needed for HTTPS and Let's Encrypt). Already
+  # open if another Caddy is already serving a site here, so this only runs for a fresh setup. ---
+  foreach ($rule in @(
+    @{ Name = "Verisite HTTP"; Port = 80 },
+    @{ Name = "Verisite HTTPS"; Port = 443 }
+  )) {
+    if (-not (Get-NetFirewallRule -DisplayName $rule.Name -ErrorAction SilentlyContinue)) {
+      New-NetFirewallRule -DisplayName $rule.Name -Direction Inbound -Protocol TCP -LocalPort $rule.Port -Action Allow | Out-Null
+    }
   }
+  Write-Host "Opened Windows Firewall ports 80 and 443. If your host (the company you bought the RDP from)" -ForegroundColor DarkGray
+  Write-Host "has its own separate firewall/security-group panel, open 80 and 443 there too." -ForegroundColor DarkGray
 }
-Write-Host "Opened Windows Firewall ports 80 and 443. If your host (the company you bought the RDP from)" -ForegroundColor DarkGray
-Write-Host "has its own separate firewall/security-group panel, open 80 and 443 there too." -ForegroundColor DarkGray
 
 # --- Scheduled Tasks: start at boot, restart themselves if they ever stop. ---
 function Register-StartupTask([string]$Name, [string]$Command) {
@@ -133,7 +166,7 @@ function Register-StartupTask([string]$Name, [string]$Command) {
 }
 
 Register-StartupTask -Name "VerisiteApp" -Command "& '$(Join-Path $PSScriptRoot 'run-server.ps1')' -InstallDir '$InstallDir' -Port $Port"
-if ($haveCaddy) {
+if ($haveCaddy -and -not $sharedCaddy) {
   Register-StartupTask -Name "VerisiteCaddy" -Command "caddy run --config C:\Caddy\Caddyfile"
 }
 
@@ -154,4 +187,10 @@ try {
   Write-Warning "App didn't answer yet on port $Port. Give it another moment, or check C:\Verisite\logs\app.log"
 }
 
-Write-Host "`nNext: test it before touching DNS. See README.md 'Test before you cut over'." -ForegroundColor Cyan
+if ($sharedCaddy) {
+  Write-Host "`nLast step - add Verisite to the Caddy that's already running here:" -ForegroundColor Cyan
+  Write-Host "  & '$(Join-Path $PSScriptRoot 'add-verisite-site.ps1')' -Domain $Domain -Port $Port"
+  Write-Host "(it will ask you for the exact Caddyfile path if it isn't C:\Caddy\Caddyfile)"
+} else {
+  Write-Host "`nNext: test it before touching DNS. See README.md 'Test before you cut over'." -ForegroundColor Cyan
+}

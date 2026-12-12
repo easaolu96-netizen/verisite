@@ -1,5 +1,5 @@
 # Caddy config for Verisite. install.ps1 fills in {{DOMAIN}} and {{PORT}} and saves this as
-# C:\Caddy\Caddyfile. Caddy gets and renews the HTTPS certificate on its own (Let's Encrypt) —
+# C:\Caddy\Caddyfile. Caddy gets and renews the HTTPS certificate on its own (Let's Encrypt) -
 # nothing to configure for that part, as long as the domain already points at this server
 # and ports 80/443 reach it.
 
