@@ -5,9 +5,12 @@
 
  .DESCRIPTION
    Run this ONCE, in an elevated (Run as Administrator) PowerShell window, on the server.
-   It installs Node.js and Git via winget (Windows' own package manager - nothing downloaded
-   from anywhere else), clones this repo, builds it, and registers Scheduled Tasks that start
-   the app when the server boots and restart it if it ever crashes:
+   It installs Node.js and Git via winget (Windows' own package manager) if they're missing.
+   Some Windows Server images don't have winget (it normally comes from the Microsoft Store,
+   which Server editions often lack) -- if so, this script tells you the official site to
+   download that one piece from yourself, and to run install.ps1 again once it's installed.
+   It then clones this repo, builds it, and registers Scheduled Tasks that start the app when
+   the server boots and restart it if it ever crashes:
      - VerisiteApp  runs run-server.ps1, which keeps "next start" running
      - VerisiteCron runs the hourly cleanup/rescan job
 
@@ -44,16 +47,20 @@ function Require-Admin {
   }
 }
 
-function Ensure-Winget {
-  if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
-    throw "winget isn't available. Install 'App Installer' from the Microsoft Store, then run this again."
-  }
-}
-
-function Ensure-Package([string]$Id, [string]$CommandToCheck) {
+#
+# $CommandToCheck: the command to look for (e.g. "node"). Already there -> does nothing.
+# $Id: the winget package id, used only if winget is available.
+# $ManualUrl / $ManualName: shown if winget isn't available (common on bare Windows Server
+# images, which often lack the Microsoft Store that winget itself comes from) -- the user
+# downloads and runs the official installer themselves, then reruns this script.
+#
+function Ensure-Package([string]$Id, [string]$CommandToCheck, [string]$ManualName, [string]$ManualUrl) {
   if (Get-Command $CommandToCheck -ErrorAction SilentlyContinue) {
     Write-Host "$CommandToCheck already installed." -ForegroundColor DarkGray
     return
+  }
+  if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
+    throw "$ManualName isn't installed, and winget (Windows' package manager) isn't available on this server to install it automatically. Install it yourself: open $ManualUrl in a browser on the server, download and run the Windows installer, accepting the defaults. Then close this PowerShell window, open a new elevated one, and run install.ps1 again."
   }
   Write-Host "Installing $Id via winget..." -ForegroundColor Cyan
   winget install --id $Id -e --source winget --accept-package-agreements --accept-source-agreements --silent
@@ -72,15 +79,14 @@ function Port-OwnedByCaddy([int]$CheckPort) {
 }
 
 Require-Admin
-Ensure-Winget
 
 if (Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue) {
   $owner = Get-Process -Id (Get-NetTCPConnection -LocalPort $Port -State Listen | Select-Object -First 1).OwningProcess -ErrorAction SilentlyContinue
   throw "Port $Port is already in use (by $($owner.ProcessName), PID $($owner.Id)). Pick a free port with -Port, or stop that process first."
 }
 
-Ensure-Package -Id "OpenJS.NodeJS.LTS" -CommandToCheck "node"
-Ensure-Package -Id "Git.Git" -CommandToCheck "git"
+Ensure-Package -Id "OpenJS.NodeJS.LTS" -CommandToCheck "node" -ManualName "Node.js (LTS)" -ManualUrl "https://nodejs.org/en/download"
+Ensure-Package -Id "Git.Git" -CommandToCheck "git" -ManualName "Git for Windows" -ManualUrl "https://git-scm.com/download/win"
 
 # Does this server already run a Caddy that owns ports 80/443 (serving something else)?
 # If so, we join it later with add-verisite-site.ps1 instead of installing a second Caddy,
@@ -95,7 +101,7 @@ if ($sharedCaddy) {
 } else {
   # Caddy is optional: if winget doesn't have it here, the script still sets up the app itself,
   # and README.md explains the one-line fallback (download from caddyserver.com yourself).
-  try { Ensure-Package -Id "CaddyServer.Caddy" -CommandToCheck "caddy" } catch {
+  try { Ensure-Package -Id "CaddyServer.Caddy" -CommandToCheck "caddy" -ManualName "Caddy" -ManualUrl "https://caddyserver.com/download" } catch {
     $haveCaddy = $false
     Write-Warning "Couldn't install Caddy via winget. See README.md 'If winget has no Caddy package'."
   }
